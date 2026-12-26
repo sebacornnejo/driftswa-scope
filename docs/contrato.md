@@ -87,3 +87,12 @@ Cabecera: `{"v":1,"q":10000,"runs":[{"id","nt","n"}]}`. Bloque de cada corrida, 
 `dlon` y `dlat` son int16 con la diferencia de la diferencia en 1/q grados: posición entera P[k] (P[0] = salida), D[k] = P[k]-P[k-1] con
 D[0] = 0, y se guarda E[k] = D[k]-D[k-1] módulo 65536, ordenado por derivador y dentro de cada uno por instante (k = 1..nt-1).
 Después de `end` la posición se repite.
+
+## Códigos
+
+`Summary.warnings`: `failed` (alguna simulación falló y no está), `surface` (no había marea ni oleaje de GLORYS12: se calculó sin ellos),
+`land` (algún punto cae en tierra o donde esa fuente no tiene datos), `stale` (la fuente tenía más de 3 días de atraso). La web agrega las que
+salen del propio pedido o de las cuentas: plazo largo, plataforma, promedio exploratorio, varados y salidos.
+
+`Status.notices`: el `id` es `st-` más la fuente (`st-duacs`, `st-globcurrent`, `st-glorys`, `st-surface`), `st-datos` si la descarga lleva más de 30 h
+sin completarse y `st-calculo` si hubo 3 fallas en 6 h; estos dos van sin `source`. `code` es `stale`, `download`, `compute` o `manual`.
