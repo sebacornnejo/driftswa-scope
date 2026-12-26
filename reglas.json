@@ -1,0 +1,20 @@
+{
+  "limits": { "points": 20, "perPoint": 50, "perRun": 400, "runs": 24, "tracks": 4000, "active": 40, "perDay": 60, "keepHours": 48 },
+  "region": [-71, -59, -42, -32.8],
+  "back": [24, 48, 72, 120, 240, 360],
+  "hours": [24, 48, 72, 120, 168, 216],
+  "startBackHours": 72,
+  "sampling": [[120, 3600], [360, 10800]],
+  "radius": { "max": 25, "default": 5 },
+  "diffusion": { "max": 100, "default": 10 },
+  "noise": { "max": 0.2, "default": 0.1, "days": 3 },
+  "modes": { "past": ["duacs", "globcurrent"], "forecast": ["glorys"] },
+  "parts": { "duacs": [], "globcurrent": ["ekman", "tide"], "glorys": ["tide", "stokes"] },
+  "models": ["opendrift", "parcels"],
+  "bodies": ["w0", "w15", "wavg", "carthe", "svp"],
+  "compat": {
+    "duacs": { "w0": "ok", "w15": "no", "wavg": "no", "carthe": "no", "svp": "warn" },
+    "globcurrent": { "w0": "ok", "w15": "ok", "wavg": "ok", "carthe": "warn", "svp": "ok" },
+    "glorys": { "w0": "ok", "w15": "ok", "wavg": "ok", "carthe": "ok", "svp": "ok" }
+  }
+}
