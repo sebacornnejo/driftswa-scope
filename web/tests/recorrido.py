@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 W = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); R = os.path.dirname(W); NODE = os.path.expanduser('~/miniconda3/envs/openclaw/bin'); PY = os.path.expanduser('~/miniconda3/envs/opendrift/bin/python')
 PUERTO, API = 5198, 5194; a = argparse.ArgumentParser(); a.add_argument('--capturas', default=''); a.add_argument('--partes', default='pedir,cerrado,fallas,medidas'); a.add_argument('--url', default=''); a.add_argument('--api', default=f'http://127.0.0.1:{API}', help='con --url: el buzón de esa web'); a.add_argument('--interno', default=''); o = a.parse_args()
 TAM = dict(escritorio=(1366, 800, False), puente=(1024, 600, False), telefono=(390, 844, True), chico=(360, 640, True)); 
-DATOS = os.environ.get('DATOS', ''); bien = mal = 0
+MARCA = os.urandom(2).hex(); DATOS = os.environ.get('DATOS', ''); bien = mal = 0
 pedido = lambda ruta: urllib.request.Request(o.api+ruta, headers={'User-Agent': 'driftswa-prueba/1'})
 def ver(c, que, *x):
     global bien, mal; bien += bool(c); mal += not c; print(('  ok ' if c else ' MAL ')+que, *x, flush=True)
@@ -39,25 +39,27 @@ class Pagina:
             if s.p.evaluate(f): ver(True, que, f'({time.time()-t:.0f} s)'); return True
             s.p.wait_for_timeout(400)
         ver(False, que, 'no pasó en', seg, 's'); s.foto('falla'); return False
+    lista = lambda s, nombre, que: s.hasta("()=>[...document.querySelectorAll('.job.ready')].some(e=>e.innerText.includes('%s'))" % nombre, 120, que)
     cuerpo = lambda s: s.p.inner_text('#dock .pbody')
 
 def pedir(nav):
     s = Pagina(nav, 'escritorio', permissions=['clipboard-read', 'clipboard-write']).ir(); p = s.p; s.foto('1_inicio'); s.paso('when'); s.k('mode-forecast'); s.foto('2_cuando'); s.paso('where'); p.mouse.click(1000, 330); p.wait_for_timeout(300); p.fill('[data-k="pt-text"]', '38 30 S 56 12 W'); s.k('pt-add', 700); ver(p.locator('.ptgo').count() == 2, 'dos puntos: uno en el mapa, otro escrito'); s.foto('3_donde')
-    s.paso('what'); s.foto('4_que'); s.paso('model'); s.k('model-both'); s.paso('send'); p.fill('[data-k="name"]', 'Lance <b>de</b> prueba'); s.foto('5_enviar'); s.k('submit', 1500); s.foto('6_enviado'); ver('Lance <b>de</b> prueba' in s.cuerpo(), 'el nombre se muestra como texto, no como código')
-    if not s.hasta("()=>!!document.querySelector('.job.ready')", 90, 'el pedido queda listo'): return
-    p.click('.job.ready [data-k^="view-"]'); p.wait_for_timeout(3500); s.foto('7_resultado'); ver('OpenDrift' in s.cuerpo() and 'Parcels' in s.cuerpo(), 'se ven las simulaciones de los dos modelos'); ver('#r=' in p.url, 'el enlace del resultado queda en la dirección')
+    s.paso('what'); s.foto('4_que'); s.paso('model'); s.k('model-both'); s.paso('send'); p.fill('[data-k="name"]', f'Lance <b>de</b> prueba {MARCA}'); s.foto('5_enviar'); s.k('submit', 1500); s.foto('6_enviado'); ver('Lance <b>de</b> prueba' in s.cuerpo(), 'el nombre se muestra como texto, no como código')
+    if not s.lista(MARCA, 'el pedido queda listo'): return
+    p.click('.job.ready:has-text("%s") [data-k^="view-"]' % MARCA); p.wait_for_timeout(3500); s.foto('7_resultado'); ver('OpenDrift' in s.cuerpo() and 'Parcels' in s.cuerpo(), 'se ven las simulaciones de los dos modelos'); ver('#r=' in p.url, 'el enlace del resultado queda en la dirección')
     for k, f in (('csv', lambda b: len(list(csv.reader(l for l in io.StringIO(b.decode()) if not l.startswith('#')))) > 100), ('nc', lambda b: b[:3] == b'CDF' or b[:2] == b'PK')):
         with p.expect_download(timeout=30000) as e: s.k('dl-'+k)
         b = open(e.value.path(), 'rb').read(); ver(f(b), 'descarga', e.value.suggested_filename, len(b)//1024, 'KB')
     q = p.query_selector('[data-k="get-tracks"]'); q and q.click(); p.wait_for_timeout(2500); s.foto('8_todos'); x0 = p.inner_text('#when'); p.click('#playbox button'); p.wait_for_timeout(2500); x1 = p.inner_text('#when'); s.foto('9_animado'); ver(x0 != x1, 'la animación avanza:', x1); p.click('#playbox button'); p.wait_for_timeout(300); x2 = p.inner_text('#when'); p.click('#nextbox button'); p.wait_for_timeout(300); ver(p.inner_text('#when') != x2, 'paso a paso'); ver(not p.evaluate(MEDIR), 'medidas del resultado', p.evaluate(MEDIR))
     for by in ('speed', 'age'): s.k('by-'+by, 500); s.foto('10_'+by)
     otro = Pagina(nav, 'telefono', 'en-GB').ir(p.url[p.url.index('#'):], 4000); otro.foto('11_compartido'); ver('Parcels' in otro.p.inner_text('body'), 'otra persona lo abre con el enlace, en inglés'); ver(not s.errores and not otro.errores, 'sin errores en la consola', (s.errores+otro.errores)[:3])
+    s.k('tab-jobs', 600); ident = p.get_attribute('.job.ready:has-text("%s")' % MARCA, 'data-k'); s.k('rm-'+ident, 400); s.k('rm-yes-'+ident, 1500); ver(ident not in p.content(), 'el pedido de prueba se borra')
 
 def cerrado(nav):
-    s = Pagina(nav, 'telefono', 'es-AR').ir(); p = s.p; s.k('tab-sim'); s.paso('where'); s.k('placing'); p.touchscreen.tap(230, 330); p.wait_for_timeout(400); s.foto('1_marcar'); s.k('p-done'); s.paso('send'); p.fill('[data-k="name"]', 'Cerrado de prueba'); s.k('access-locked'); p.fill('[data-k="pass"]', 'ñandú 2027 mar'); s.foto('2_contraseña'); envio = []
+    s = Pagina(nav, 'telefono', 'es-AR').ir(); p = s.p; s.k('tab-sim'); s.paso('where'); s.k('placing'); p.touchscreen.tap(230, 330); p.wait_for_timeout(400); s.foto('1_marcar'); s.k('p-done'); s.paso('send'); p.fill('[data-k="name"]', f'Cerrado de prueba {MARCA}'); s.k('access-locked'); p.fill('[data-k="pass"]', 'ñandú 2027 mar'); s.foto('2_contraseña'); envio = []
     p.on('request', lambda r: envio.append(r.post_data or '') if r.method == 'POST' else None); s.k('submit', 2500); ver(envio and 'ñandú' not in envio[0] and '\\u00f1and' not in envio[0] and '"lock"' in envio[0], 'la contraseña no sale del navegador')
-    if not s.hasta("()=>!!document.querySelector('.job.ready')", 90, 'el pedido cerrado queda listo'): return
-    s.foto('3_lista'); ident = p.get_attribute('.job.ready', 'data-k'); ver(json.loads(urllib.request.urlopen(pedido(f'/v1/jobs/{ident}')).read()).get('brief') is None, 'la ficha pública no muestra los puntos')
+    if not s.lista(MARCA, 'el pedido cerrado queda listo'): return
+    s.foto('3_lista'); ident = p.get_attribute('.job.ready:has-text("%s")' % MARCA, 'data-k'); ver(json.loads(urllib.request.urlopen(pedido(f'/v1/jobs/{ident}')).read()).get('brief') is None, 'la ficha pública no muestra los puntos')
     t = Pagina(nav, 'puente').ir('#r='+ident, 2500); t.foto('4_pide'); t.p.fill('[data-k="unlock-pass"]', 'cualquiera'); t.k('unlock', 2500); ver(t.p.locator('#wrong').count() == 1, 'con otra contraseña no abre'); t.p.fill('[data-k="unlock-pass"]', 'ñandú 2027 mar'); t.k('unlock', 4500); t.foto('5_abierto'); ver(t.p.locator('[data-k="dl-csv"]').count() == 1, 'con la correcta abre'); ver(not s.errores and not t.errores, 'sin errores en la consola', (s.errores+t.errores)[:3])
     s.k('rm-'+ident, 400); s.p.click(f'[data-k="rm-yes-{ident}"]'); s.p.wait_for_timeout(1500); ver(ident not in s.p.content(), 'quien lo pidió lo puede borrar')
 

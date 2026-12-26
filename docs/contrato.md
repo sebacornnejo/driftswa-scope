@@ -53,6 +53,7 @@ Errores: `{"error": ApiError}` con 400 invalid, 403 forbidden, 404 gone, 409 ful
 | `POST /v1/worker/jobs/:id` | `{progress}` o `{state: "failed", fail}` |
 | `PUT /v1/worker/jobs/:id/:part` | bytes; se guarda en KV con vencimiento |
 | `POST /v1/worker/jobs/:id/done` | `{bytes}` → ready, `expires` = ahora + keepHours, borra `spec`, `lock.key` y la huella del visitante |
+| `DELETE /v1/worker/jobs/:id` | borra cualquier pedido, para quien administra (`pipeline/pedidos.py`) |
 | `POST /v1/worker/beat` | `{sources, notices}` → `{queued, running}`; guarda el estado y limpia vencidos |
 
 Límites que controla el buzón: `active` (queued + running + ready), `perDay` (día UTC), y por visitante 6 en curso a la vez y 15 por día

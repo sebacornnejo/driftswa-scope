@@ -131,3 +131,17 @@ test('ids distintos y largos', async () => {
   assert.equal(ids.size, 30);
   for (const id of ids) assert.match(id, /^[a-z2-7]{26}$/);
 });
+
+test('quien administra borra cualquier pedido; sin la clave, nadie', async () => {
+  const b = box();
+  const { id } = await b.submit();
+  await b.claim();
+  await b.complete(id);
+  assert.equal((await b.call('DELETE', `/v1/worker/jobs/${id}`)).status, 403);
+  assert.equal((await b.call('DELETE', `/v1/worker/jobs/${id}`, { headers: { authorization: 'Bearer otra' } })).status, 403);
+  assert.equal((await b.call('GET', `/v1/jobs/${id}/summary`)).status, 200);
+  assert.equal((await b.server('DELETE', `jobs/${id}`)).status, 200);
+  assert.equal((await b.call('GET', `/v1/jobs/${id}`)).status, 404);
+  assert.equal(await b.env.KV.get(`${id}/summary`), null);
+  assert.equal((await b.server('DELETE', `jobs/${id}`)).status, 404);
+});

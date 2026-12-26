@@ -540,6 +540,13 @@ async function workerRoute(request, env, path, now) {
   if (m) {
     const [, id, tail] = m;
     if (method === 'POST' && !tail) return json(await update(request, env, id, now));
+    if (method === 'DELETE' && !tail) {
+      // quien administra puede borrar cualquier pedido: los nombres son públicos
+      await findJob(env.DB, id, now);
+      await env.DB.prepare('DELETE FROM jobs WHERE id = ?1').bind(id).run();
+      await dropParts(env, id);
+      return json({ ok: true });
+    }
     if (method === 'POST' && tail === 'done') return json(await finish(request, env.DB, id, now));
     if (method === 'PUT' && tail && tail !== 'done') return json(await putPart(request, env, id, tail, now));
   }
