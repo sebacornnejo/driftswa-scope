@@ -1,12 +1,13 @@
 """Recorrido de la web compilada con un navegador, el buzón local y el cálculo real.
    python web/tests/recorrido.py --capturas DIR [--partes pedir,cerrado,fallas,medidas] [--url URL]
-Compila en una carpeta temporal, levanta todo en 127.0.0.1 y lo apaga al final. DATOS = carpeta data de dySWA Scope para el fondo."""
+Compila en una carpeta temporal, levanta todo en 127.0.0.1 y lo apaga al final. Con --url y --api prueba la web publicada. DATOS = carpeta data de dySWA Scope para el fondo."""
 import argparse, csv, http.server, io, json, os, shutil, subprocess, sys, tempfile, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 W = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); R = os.path.dirname(W); NODE = os.path.expanduser('~/miniconda3/envs/openclaw/bin'); PY = os.path.expanduser('~/miniconda3/envs/opendrift/bin/python')
-a = argparse.ArgumentParser(); a.add_argument('--capturas', default=''); a.add_argument('--partes', default='pedir,cerrado,fallas,medidas'); a.add_argument('--url', default=''); a.add_argument('--interno', default=''); o = a.parse_args()
-TAM = dict(escritorio=(1366, 800, False), puente=(1024, 600, False), telefono=(390, 844, True), chico=(360, 640, True)); PUERTO, API = 5198, 5194
+PUERTO, API = 5198, 5194; a = argparse.ArgumentParser(); a.add_argument('--capturas', default=''); a.add_argument('--partes', default='pedir,cerrado,fallas,medidas'); a.add_argument('--url', default=''); a.add_argument('--api', default=f'http://127.0.0.1:{API}', help='con --url: el buzón de esa web'); a.add_argument('--interno', default=''); o = a.parse_args()
+TAM = dict(escritorio=(1366, 800, False), puente=(1024, 600, False), telefono=(390, 844, True), chico=(360, 640, True)); 
 DATOS = os.environ.get('DATOS', ''); bien = mal = 0
+pedido = lambda ruta: urllib.request.Request(o.api+ruta, headers={'User-Agent': 'driftswa-prueba/1'})
 def ver(c, que, *x):
     global bien, mal; bien += bool(c); mal += not c; print(('  ok ' if c else ' MAL ')+que, *x, flush=True)
 
@@ -56,18 +57,18 @@ def cerrado(nav):
     s = Pagina(nav, 'telefono', 'es-AR').ir(); p = s.p; s.k('tab-sim'); s.paso('where'); s.k('placing'); p.touchscreen.tap(230, 330); p.wait_for_timeout(400); s.foto('1_marcar'); s.k('p-done'); s.paso('send'); p.fill('[data-k="name"]', 'Cerrado de prueba'); s.k('access-locked'); p.fill('[data-k="pass"]', 'ñandú 2027 mar'); s.foto('2_contraseña'); envio = []
     p.on('request', lambda r: envio.append(r.post_data or '') if r.method == 'POST' else None); s.k('submit', 2500); ver(envio and 'ñandú' not in envio[0] and '\\u00f1and' not in envio[0] and '"lock"' in envio[0], 'la contraseña no sale del navegador')
     if not s.hasta("()=>!!document.querySelector('.job.ready')", 90, 'el pedido cerrado queda listo'): return
-    s.foto('3_lista'); ident = p.get_attribute('.job.ready', 'data-k'); ver(json.loads(urllib.request.urlopen(f'http://127.0.0.1:{API}/v1/jobs/{ident}').read()).get('brief') is None if API else True, 'la ficha pública no muestra los puntos')
+    s.foto('3_lista'); ident = p.get_attribute('.job.ready', 'data-k'); ver(json.loads(urllib.request.urlopen(pedido(f'/v1/jobs/{ident}')).read()).get('brief') is None, 'la ficha pública no muestra los puntos')
     t = Pagina(nav, 'puente').ir('#r='+ident, 2500); t.foto('4_pide'); t.p.fill('[data-k="unlock-pass"]', 'cualquiera'); t.k('unlock', 2500); ver(t.p.locator('#wrong').count() == 1, 'con otra contraseña no abre'); t.p.fill('[data-k="unlock-pass"]', 'ñandú 2027 mar'); t.k('unlock', 4500); t.foto('5_abierto'); ver(t.p.locator('[data-k="dl-csv"]').count() == 1, 'con la correcta abre'); ver(not s.errores and not t.errores, 'sin errores en la consola', (s.errores+t.errores)[:3])
     s.k('rm-'+ident, 400); s.p.click(f'[data-k="rm-yes-{ident}"]'); s.p.wait_for_timeout(1500); ver(ident not in s.p.content(), 'quien lo pidió lo puede borrar')
 
 def fallas(nav):
     s = Pagina(nav, 'telefono'); s.c.route('**/v1/**', lambda r: r.abort()); s.ir('', 6000); s.k('tab-jobs', 600); s.foto('1_sin_buzon'); ver(not any('PAGE' in e for e in s.errores) and s.cuerpo().strip(), 'sin buzón la web avisa y sigue:', s.cuerpo()[:90].replace('\n', ' '))
-    base = json.loads(urllib.request.urlopen(f'http://127.0.0.1:{API}/v1/status').read()); base['seen'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time()-7200)); s = Pagina(nav, 'puente'); s.c.route('**/v1/status', lambda r: r.fulfill(json=base, headers={'access-control-allow-origin': '*'})); s.ir(); s.foto('2_callado'); ver('disponible' not in s.p.inner_text('#bridge').replace('no disponible', ''), 'si el servidor calla se nota:', s.p.inner_text('#bridge').replace('\n', ' ')[:110])
+    base = json.loads(urllib.request.urlopen(pedido('/v1/status')).read()); base['seen'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time()-7200)); s = Pagina(nav, 'puente'); s.c.route('**/v1/status', lambda r: r.fulfill(json=base, headers={'access-control-allow-origin': '*'})); s.ir(); s.foto('2_callado'); ver('disponible' not in s.p.inner_text('#bridge').replace('no disponible', ''), 'si el servidor calla se nota:', s.p.inner_text('#bridge').replace('\n', ' ')[:110])
     s = Pagina(nav, 'escritorio'); s.c.add_init_script("const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return /webgl/.test(t)?null:g.call(this,t,...a)}"); s.ir('', 3000); s.foto('3_sin_webgl'); ver(s.p.is_visible('#tabs'), 'sin WebGL la página se abre igual')
 
 def medidas(nav):
     peso = []; s = Pagina(nav, 'chico', nuevo=True); s.p.on('requestfinished', lambda r: peso.append((r.sizes()['responseBodySize'], r.url))); s.ir('', 3500); s.foto('bienvenida'); print('   primera visita sin comprimir', sum(x for x, _ in peso)//1024, 'KB en', len(peso), 'pedidos')
-    ajenas = {u.split('/')[2] for _, u in peso if u.startswith('http')}; ver(all(x.startswith('127.0.0.1') for x in ajenas), 'no llama a terceros', ajenas)
+    ajenas = {u.split('/')[2] for _, u in peso if u.startswith('http')}; ver(ajenas <= {x.split('/')[2] for x in (o.url, o.api)}, 'no llama a terceros', ajenas)
     for tam in TAM:
         for idioma in ('es-AR', 'en-GB'):
             s = Pagina(nav, tam, idioma).ir('', 1800); m = {}
@@ -103,7 +104,7 @@ try:
     if not o.url:
         b = subprocess.run([NODE+'/npx', 'vite', 'build', '--outDir', tmp+'/dist', '--logLevel', 'error'], cwd=W, env=env, capture_output=True, text=True); assert b.returncode == 0, b.stderr
         servir(tmp+'/dist'); o.url = f'http://127.0.0.1:{PUERTO}/driftswa-scope/'; log = open(tmp+'/log', 'w'); procs = [subprocess.Popen([NODE+'/node', R+'/buzon/local.mjs', str(API)], env=env, stdout=log, stderr=log)]; time.sleep(1.5); procs.append(subprocess.Popen([PY, '-W', 'ignore', R+'/pipeline/atender.py'], env=env, stdout=log, stderr=log)); time.sleep(2)
-    lanzar = lambda x: subprocess.run([sys.executable, os.path.abspath(__file__), '--interno', x, '--url', o.url, '--capturas', o.capturas], capture_output=True, text=True, timeout=280)
+    lanzar = lambda x: subprocess.run([sys.executable, os.path.abspath(__file__), '--interno', x, '--url', o.url, '--api', o.api, '--capturas', o.capturas], capture_output=True, text=True, timeout=280)
     partes = o.partes.split(',')
     with ThreadPoolExecutor(4) as ex:
         for x, r in zip(partes, ex.map(lanzar, partes)): print('==', x); print(r.stdout.rstrip(), r.stderr[-800:]); mal += bool(r.returncode)
