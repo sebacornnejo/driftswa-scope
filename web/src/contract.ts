@@ -1,6 +1,6 @@
 /**
  * Contrato entre la web, el buzón (buzon/worker.js) y el servidor de cálculo (pipeline/).
- * Cualquier cambio acá obliga a revisar los tres. La explicación está en docs/contrato.md.
+ * Cualquier cambio aquí obliga a revisar los tres. La explicación está en docs/contrato.md.
  */
 
 export type LngLat = [lon: number, lat: number];

@@ -18,7 +18,7 @@ const rounded = { 'line-join': 'round', 'line-cap': 'round' } as const;
 
 const layers: LayerSpecification[] = [
   { id: 'sea', type: 'background', paint: { 'background-color': SEA } },
-  // Acá van las estelas de corriente.
+  // Aquí van las estelas de corriente.
   { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': LAND } },
   {
     id: 'coast', type: 'line', source: 'land', layout: rounded,
@@ -48,7 +48,7 @@ const layers: LayerSpecification[] = [
   { id: 'outside', type: 'fill', source: 'frame', filter: kind('outside'), paint: { 'fill-color': '#000000', 'fill-opacity': 0.42, 'fill-antialias': false } },
   { id: 'frame', type: 'line', source: 'frame', filter: kind('frame'), paint: { 'line-color': '#ffffff', 'line-width': 1, 'line-opacity': 0.13 } },
 
-  // Acá van las trayectorias, por encima de todo menos de los rótulos.
+  // Aquí van las trayectorias, por encima de todo menos de los rótulos.
   { id: 'accuracy-fill', type: 'fill', source: 'accuracy', paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.12 } },
   { id: 'accuracy-line', type: 'line', source: 'accuracy', paint: { 'line-color': '#ffffff', 'line-width': 1.2, 'line-opacity': 0.8 } },
 

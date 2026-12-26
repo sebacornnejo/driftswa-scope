@@ -1,6 +1,6 @@
 """Corriente que siente cada cuerpo, ya combinada, sobre la grilla de su fuente. Fórmulas y respaldo: docs/boyas.md.
 
-GLOBCURRENT: uo ya es geostrófica + Ekman + marea; acá se guardan separadas y se suman solo las que pidió la persona.
+GLOBCURRENT: uo ya es geostrófica + Ekman + marea; aquí se guardan separadas y se suman solo las que pidió la persona.
 GLORYS12: uo no trae marea ni oleaje; se agregan. La marea es barotrópica: vale para todos los niveles.
 """
 import json, os

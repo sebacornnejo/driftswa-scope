@@ -91,7 +91,7 @@ def read_rules():
     with open(os.path.join(HERE, "..", "reglas.json"), encoding="utf-8") as f:
         rules = json.load(f)
     if not match or json.loads(match.group(1)) != rules:
-        sys.exit("La constante REGLAS de worker.js no coincide con reglas.json: actualizala antes de desplegar.")
+        sys.exit("La constante REGLAS de worker.js no coincide con reglas.json: actualízala antes de desplegar.")
 
 
 def read_token(folder):
@@ -100,7 +100,7 @@ def read_token(folder):
         with open(path, encoding="ascii") as f:
             token = f.read().strip()
     except (OSError, UnicodeError):
-        sys.exit("No se puede leer el token: guardalo en %s (modo 600)." % path)
+        sys.exit("No se puede leer el token: guárdalo en %s (modo 600)." % path)
     # el mensaje de error de http.client mostraría la cabecera entera
     if not re.fullmatch(r"[\x21-\x7e]+", token):
         sys.exit("El archivo %s tiene que contener solo el token." % path)
@@ -114,7 +114,7 @@ def read_config(folder):
     except FileNotFoundError:
         return {}
     except ValueError:
-        sys.exit("buzon.json está dañado; revisalo o borralo (se generará un secreto nuevo).")
+        sys.exit("buzon.json está dañado; revísalo o bórralo (se generará un secreto nuevo).")
 
 
 def write_config(folder, config):
@@ -261,8 +261,8 @@ def main():
     if not subdomain:
         if not args.subdominio:
             sys.exit(
-                "La cuenta no tiene subdominio workers.dev. Elegí uno en el panel (Workers & Pages) "
-                "o repetí con --subdominio NOMBRE."
+                "La cuenta no tiene subdominio workers.dev. Elige uno en el panel (Workers & Pages) "
+                "o repite con --subdominio NOMBRE."
             )
         cf.call("PUT", root + "/workers/subdomain", {"subdomain": args.subdominio})
         subdomain = args.subdominio
@@ -273,7 +273,7 @@ def main():
     write_config(args.config, config)
     print("buzón en %s" % config["url"])
     if not check_status(config["url"], args.espera):
-        sys.exit("Desplegado, pero GET /v1/status todavía no responde; repetí el comando en unos minutos.")
+        sys.exit("Desplegado, pero GET /v1/status todavía no responde; repite el comando en unos minutos.")
     print("GET /v1/status responde")
 
 

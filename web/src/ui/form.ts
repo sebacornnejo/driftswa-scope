@@ -99,7 +99,7 @@ function revive(raw: Partial<Form> | null): Form {
 
 export const form: Form = revive(mine.draft.get<Partial<Form>>());
 
-/** Lo que rodea al formulario y no se guarda. La contraseña vive solo acá, en memoria. */
+/** Lo que rodea al formulario y no se guarda. La contraseña vive solo aquí, en memoria. */
 export const ui = {
   step: 'when' as StepId | null,
   selected: null as number | null,

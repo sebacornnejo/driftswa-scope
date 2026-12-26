@@ -50,7 +50,7 @@ export async function loadGeo(): Promise<GeoData> {
   return world.geo;
 }
 
-/** El índice de dySWA Scope: solo lo que se usa acá. */
+/** El índice de dySWA Scope: solo lo que se usa aquí. */
 interface Index {
   layers: { cur?: Record<string, { f: string }> };
 }

@@ -24,7 +24,7 @@ def correr(campo, lote, salida):
         o.seed_elements(lon=L.lon[L.vivos], lat=L.lat[L.vivos], time=D.datetime(1970, 1, 1)+D.timedelta(seconds=L.t0), z=0, wind_drift_factor=0,
                         origin_marker=L.vivos)      # la numeración propia de OpenDrift se invierte cuando corre hacia atrás
         o.run(steps=L.pasos, time_step=L.sentido*DT, time_step_output=L.sentido*L.cada*DT)
-        # OpenDrift no avisa si algo falla a mitad de camino: se comprueba acá
+        # OpenDrift no avisa si algo falla a mitad de camino: se comprueba aquí
         if L.k != L.pasos and (L.por == 0).any(): raise RuntimeError(f'OpenDrift dio {L.k} pasos en vez de {L.pasos}: {o.get_messages()}')
     L.guardar(salida)
 
