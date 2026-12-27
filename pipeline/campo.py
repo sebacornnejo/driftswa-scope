@@ -3,14 +3,16 @@
 GLOBCURRENT: uo ya es geostrófica + Ekman + marea; aquí se guardan separadas y se suman solo las que pidió la persona.
 GLORYS12: uo no trae marea ni oleaje; se agregan. La marea es barotrópica: vale para todos los niveles.
 """
-import json, os
+import json, os, threading
 import numpy as np
+from netCDF4 import Dataset              # aquí y no en guardar(): dos hilos no deben cargarla a la vez
 from comun import *
 import datos
 
 STOKES = dict(w0=1., carthe=.6)          # fracción de la deriva de Stokes de superficie; a 15 m es despreciable
 NIVEL = dict(globcurrent=dict(w0='0', carthe='0', w15='15', svp='15'), glorys=dict(w0='0', carthe='0', w15='15', svp='15', wavg='m'))
 PASO = 0.02                              # grados, mapa de detención
+ESCRIBIR = threading.Lock()              # la biblioteca de NetCDF no admite dos hilos a la vez: sin esto el cálculo se caía al azar
 BORDE = 0.1                              # grados: se detiene antes de salirse de la grilla; en un paso no llega a recorrer eso
 
 def interpolar_t(t, z, tt):
@@ -77,8 +79,7 @@ def detencion(la, lo, u):
 
 def guardar(f, t, la, lo, u, v):
     """NetCDF simple que leen los dos motores."""
-    from netCDF4 import Dataset
-    with Dataset(f, 'w', format='NETCDF3_64BIT_OFFSET') as d:
+    with ESCRIBIR, Dataset(f, 'w', format='NETCDF3_64BIT_OFFSET') as d:
         for n, x, k in (('time', t, 'f8'), ('latitude', la, 'f8'), ('longitude', lo, 'f8')): d.createDimension(n, len(x)); d.createVariable(n, k, (n,))[:] = x
         d['time'].units = 'seconds since 1970-01-01 00:00:00'; d['time'].calendar = 'standard'; d['time'].axis = 'T'; d['time'].standard_name = 'time'
         for n, a in (('latitude', 'Y'), ('longitude', 'X')): d[n].standard_name = n; d[n].units = 'degrees_north' if a == 'Y' else 'degrees_east'; d[n].axis = a
