@@ -10,6 +10,8 @@ export GIT_DIR="$RAIZ/.git-publicacion" GIT_WORK_TREE="$PUB"
 export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/driftswa_scope -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=30 -o UserKnownHostsFile=$AQUI/github_host -o StrictHostKeyChecking=yes -o CheckHostIP=no"
 export GIT_AUTHOR_NAME="sebacornnejo" GIT_AUTHOR_EMAIL="121766445+sebacornnejo@users.noreply.github.com"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+# Los archivos temporales, en carpeta propia: /tmp es del sistema, lo usan todos y puede llenarse
+export TMPDIR="$RAIZ/estado/tmp"; mkdir -p "$TMPDIR"
 mkdir -p "$RAIZ/registro"; exec 8>"$RAIZ/registro/.publicar"
 flock -w 600 8 || { echo "Hay otra publicación en marcha" >&2; exit 1; }
 
