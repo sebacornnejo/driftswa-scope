@@ -16,7 +16,9 @@ Ekman, marea y oleaje se incluyen solo si la persona los pide.
 
 - **GLOBCURRENT ya trae todo sumado.** `uo` es geostrófica + Ekman + marea; las componentes se separan restando `ue` y `utide`.
   No se le suma oleaje: el Ekman se ajustó con boyas y ya contiene parte del efecto (Mulet et al. 2021).
-- **GLORYS12 no trae marea ni oleaje.** Se suman desde el conjunto horario de superficie del mismo producto. La marea es barotrópica: vale para toda la capa.
+- **GLORYS12 no trae marea ni oleaje.** Se suman desde el conjunto horario de superficie del mismo producto (`merged-uv`), que declara sus fuentes:
+  marea de FES2014 (Lyard et al. 2021) y deriva de Stokes de MFWAM, el modelo de olas de Météo-France. La marea es barotrópica: vale para toda la capa.
+- **La marea es la astronómica.** La de GLOBCURRENT es FES2022 (Carrere et al. 2022). Ninguna incluye la marea meteorológica, y con celdas de 1/12° y 1/8° es menos confiable en golfos y bocas angostas.
 - **El promedio 0-15 m es exploratorio:** no corresponde a ninguna boya real.
 - **Se supone que el ancla está puesta**, y por eso no se usa viento. El deslizamiento medido es de 0,7 cm/s con 10 m/s de viento en la SVP
   (Niiler y Paduan 1995) y menor que 0,5 % del viento en la CARTHE (Novelli et al. 2017).
@@ -37,8 +39,10 @@ Para la plataforma patagónica no hay validación publicada.
 ## Referencias
 
 - Breivik, Bidlot y Janssen 2016, *Ocean Modelling* 100, 49. doi:10.1016/j.ocemod.2016.01.005
+- Carrere et al. 2022, *new FES2022 Tidal atlas*, OSTST. doi:10.24400/527896/a01-2024.004 (datos)
 - Drillet et al. 2019, EGU: deriva de más de 2000 boyas con campos de Copernicus Marine.
 - Lumpkin, Özgökmen y Centurioni 2017, *Annu. Rev. Mar. Sci.* 9, 59. doi:10.1146/annurev-marine-010816-060641
+- Lyard et al. 2021, *Ocean Sci.* 17, 615. doi:10.5194/os-17-615-2021
 - Moerman et al. 2024, arXiv:2409.20096: OpenDrift y Parcels dan lo mismo con igual esquema.
 - Mulet et al. 2021, *Ocean Sci.* 17, 789. doi:10.5194/os-17-789-2021
 - Niiler y Paduan 1995, *J. Phys. Oceanogr.* 25, 2819.

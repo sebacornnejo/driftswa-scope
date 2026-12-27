@@ -510,6 +510,13 @@ export const en: Dict = {
     errorTitle: 'How wrong it can be',
     error: 'On the world average, a simulated drifter ends up 12 to 15 km from the real one after a day and 31 to 40 km after three. In the Confluence it can exceed 65 km after three days. There are no published checks for the Patagonian shelf, nor for 10 and 15 days: take those tracks as scenarios.',
     sourcesTitle: 'Where the data come from',
+    addedTitle: 'Tide and waves',
+    added: [
+      'The forecast current (GLORYS12) has no tide or waves: they are downloaded separately from Copernicus Marine and added hour by hour, if you leave them ticked.',
+      'The tide is the astronomical one, caused by the Moon and the Sun (FES2014). It does not include storm surge. It is less reliable in gulfs and narrow inlets.',
+      'The waves are the push they give at the surface (MFWAM). All of it is added to water at 0 m, and 60% to CARTHE. At 15 m it is barely felt and is not added.',
+      'GLOBCURRENT already includes the tide (FES2022). DUACS altimetry has neither tide nor waves.',
+    ],
     thanksTitle: 'Thanks',
     thanks: 'Thanks to the OpenDrift and Parcels teams, who share their code. driftSWA Scope is an independent project: it is not a product of theirs or of the data providers, and its mistakes are ours. Generated using E.U. Copernicus Marine Service Information.',
     privacyTitle: 'Privacy',

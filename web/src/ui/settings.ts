@@ -60,6 +60,8 @@ export function aboutPanel(): Node[] {
     h('p', {}, t.error),
     h('h3', {}, t.sourcesTitle),
     h('ul', { class: 'sources' }, ...(Object.keys(sources) as SourceId[]).map((id) => h('li', {}, sourceLink(id), `: ${sources[id].what[state.lang]}`))),
+    h('h3', {}, t.addedTitle),
+    ...t.added.map((x) => h('p', {}, x)),
     h('h3', {}, t.thanksTitle),
     h('p', { class: 'thanks' }, t.thanks),
     h('h3', {}, t.privacyTitle),

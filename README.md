@@ -56,7 +56,8 @@ En el servidor: `pipeline/datos.sh` cada tres horas y `pipeline/servicio.sh` cad
 
 ### Créditos
 
-Corrientes: [Copernicus Marine Service](https://marine.copernicus.eu/) (DUACS, GLOBCURRENT, GLORYS12). Costa: GSHHG. Batimetría: GEBCO.
+Corrientes: [Copernicus Marine Service](https://marine.copernicus.eu/) (DUACS, GLOBCURRENT, GLORYS12).
+Marea: [FES2014 y FES2022](https://www.aviso.altimetry.fr/en/data/products/auxiliary-products/global-tide-fes.html) (LEGOS, NOVELTIS, CLS y CNES). Oleaje: [MFWAM](https://doi.org/10.48670/moi-00017) (Météo-France). Costa: GSHHG. Batimetría: GEBCO.
 Simulación: [OpenDrift](https://opendrift.github.io/) (Dagestad et al. 2018) y [Parcels](https://parcels-code.org/) (Delandmeter y van Sebille 2019).
 
 Son simulaciones para planificar y explorar. No sirven para navegación ni para búsqueda y rescate.
@@ -115,7 +116,8 @@ On the server: `pipeline/datos.sh` every three hours and `pipeline/servicio.sh` 
 
 ### Credits
 
-Currents: [Copernicus Marine Service](https://marine.copernicus.eu/) (DUACS, GLOBCURRENT, GLORYS12). Coastline: GSHHG. Bathymetry: GEBCO.
+Currents: [Copernicus Marine Service](https://marine.copernicus.eu/) (DUACS, GLOBCURRENT, GLORYS12).
+Tide: [FES2014 and FES2022](https://www.aviso.altimetry.fr/en/data/products/auxiliary-products/global-tide-fes.html) (LEGOS, NOVELTIS, CLS and CNES). Waves: [MFWAM](https://doi.org/10.48670/moi-00017) (Météo-France). Coastline: GSHHG. Bathymetry: GEBCO.
 Simulation: [OpenDrift](https://opendrift.github.io/) (Dagestad et al. 2018) and [Parcels](https://parcels-code.org/) (Delandmeter and van Sebille 2019).
 
 These are simulations for planning and exploring. They are not for navigation or for search and rescue.

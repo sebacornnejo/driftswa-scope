@@ -22,7 +22,22 @@ const all = {
   glorys: {
     name: 'Copernicus Marine · GLORYS12',
     url: 'https://doi.org/10.48670/moi-00016',
-    what: { es: 'pronóstico de corrientes, marea y oleaje', en: 'forecast of currents, tide and waves' },
+    what: { es: 'pronóstico de corrientes', en: 'forecast of currents' },
+  },
+  fes2014: {
+    name: 'FES2014',
+    url: 'https://os.copernicus.org/articles/17/615/2021/',
+    what: { es: 'marea del pronóstico (LEGOS, NOVELTIS, CLS y CNES)', en: 'tide in the forecast (LEGOS, NOVELTIS, CLS and CNES)' },
+  },
+  mfwam: {
+    name: 'Météo-France · MFWAM',
+    url: 'https://doi.org/10.48670/moi-00017',
+    what: { es: 'oleaje del pronóstico (deriva de Stokes)', en: 'waves in the forecast (Stokes drift)' },
+  },
+  fes2022: {
+    name: 'FES2022',
+    url: 'https://www.aviso.altimetry.fr/en/data/products/auxiliary-products/global-tide-fes.html',
+    what: { es: 'marea de GLOBCURRENT (LEGOS, NOVELTIS y CLS, con fondos del CNES)', en: 'tide in GLOBCURRENT (LEGOS, NOVELTIS and CLS, funded by CNES)' },
   },
   mdt: {
     name: 'CNES-CLS18',

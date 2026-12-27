@@ -512,6 +512,13 @@ export const es = {
     errorTitle: 'Cuánto se equivoca',
     error: 'En promedio mundial, una boya simulada se aparta 12 a 15 km de la real en un día y 31 a 40 km en tres. En la Confluencia puede superar los 65 km en tres días. Para la plataforma patagónica no hay controles publicados, y tampoco para 10 y 15 días: toma esas trayectorias como escenarios.',
     sourcesTitle: 'De dónde salen los datos',
+    addedTitle: 'Marea y oleaje',
+    added: [
+      'La corriente del pronóstico (GLORYS12) no trae marea ni oleaje: se descargan aparte de Copernicus Marine y se suman hora por hora, si los dejas marcados.',
+      'La marea es la astronómica, la que producen la Luna y el Sol (FES2014). No incluye la marea meteorológica. Es menos confiable en golfos y bocas angostas.',
+      'El oleaje es el empuje de las olas en superficie (MFWAM). Se suma entero al agua a 0 m y un 60 % a la CARTHE. A 15 m casi no se siente y no se suma.',
+      'GLOBCURRENT ya trae la marea (FES2022). La altimetría DUACS no tiene marea ni oleaje.',
+    ],
     thanksTitle: 'Gracias',
     thanks: 'Gracias a los equipos de OpenDrift y Parcels, que comparten su código. driftSWA Scope es un proyecto independiente: no es un producto de ellos ni de quienes proveen los datos, y sus errores son nuestros. Generado con información del Copernicus Marine Service de la Unión Europea.',
     privacyTitle: 'Privacidad',
