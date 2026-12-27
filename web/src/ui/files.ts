@@ -1,5 +1,6 @@
 import { zipSync } from 'fflate';
 import { fileName, toCsv, toNetcdf } from '../lib/export';
+import { allowed } from './access';
 import { invalidate } from './state';
 import { fetchPart, shownRuns, tracksOf, view } from './view';
 
@@ -19,7 +20,7 @@ function save(data: Uint8Array, name: string, type: string): void {
 const breathe = () => new Promise((ok) => setTimeout(ok, 30));
 
 export async function download(kind: 'csv' | 'nc'): Promise<void> {
-  if (files.busy) return;
+  if (files.busy || !allowed()) return;
   files.busy = kind;
   files.note = '';
   invalidate();

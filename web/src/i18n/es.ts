@@ -356,6 +356,28 @@ export const es = {
     generated: (when: string) => `Calculado el ${when}`,
   },
 
+  access: {
+    why: 'Para personas autorizadas. Escribe tu correo y recibirás un enlace que habilita este equipo. Se hace una sola vez.',
+    mail: 'Tu correo',
+    send: 'Enviarme el enlace',
+    sending: 'Enviando…',
+    sent: (mail: string) => `Si ${mail} está autorizado, recibirás el enlace en unos minutos. Ábrelo en el equipo donde quieras descargar.`,
+    help: 'Si no llega, revisa el correo no deseado o contacta a algún miembro del grupo SOPHyA.',
+    again: 'Usar otro correo o volver a pedirlo',
+    trouble: {
+      mail: 'Revisa el correo: parece incompleto.',
+      visitor: 'Ya se pidieron muchos enlaces desde esta conexión. Prueba mañana o contacta a algún miembro del grupo SOPHyA.',
+      daily: 'Ya se pidieron muchos enlaces por hoy. Prueba mañana o contacta a algún miembro del grupo SOPHyA.',
+      network: 'No se pudo enviar. Revisa la conexión y vuelve a intentarlo.',
+    },
+    link: {
+      opening: 'Habilitando las descargas en este equipo…',
+      ok: 'Este equipo ya puede descargar datos. Los botones están en cada resultado, en «Descargar».',
+      old: 'El enlace venció o ya se usó en varios equipos. Pide otro en «Descargar», dentro de cualquier resultado.',
+      failed: 'No se pudo comprobar el enlace por falta de conexión.',
+    },
+  },
+
   time: {
     play: 'Reproducir',
     pause: 'Pausar',
@@ -493,7 +515,7 @@ export const es = {
     thanksTitle: 'Gracias',
     thanks: 'Gracias a los equipos de OpenDrift y Parcels, que comparten su código. driftSWA Scope es un proyecto independiente: no es un producto de ellos ni de quienes proveen los datos, y sus errores son nuestros. Generado con información del Copernicus Marine Service de la Unión Europea.',
     privacyTitle: 'Privacidad',
-    privacy: 'Se guardan el pedido y su resultado, y se borran solos a las 48 h de estar listos. No hay cuentas ni seguimiento, y no se guarda tu dirección de internet: solo una huella para limitar abusos, que cambia cada día y se borra al siguiente.',
+    privacy: 'Se guardan el pedido y su resultado, y se borran solos a las 48 h de estar listos. No hay cuentas ni seguimiento, y no se guarda tu dirección de internet: solo una huella para limitar abusos, que cambia cada día y se borra al siguiente. Si pides el enlace de descarga, tu correo no sale de tu equipo: se envía una huella para comprobar si está autorizado, y se borra al responder.',
     familyTitle: 'De la misma familia',
     dyswa: 'corrientes, temperatura y clorofila, día por día.',
     who: 'Quiénes',

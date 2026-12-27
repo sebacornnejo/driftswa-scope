@@ -2,6 +2,7 @@ import type { ColorBy, Run, RunSummary, SourceKey, Spec } from '../contract';
 import { palettes, type PaletteId } from '../config/palettes';
 import { dict, size, span } from '../i18n';
 import { rules } from '../lib/rules';
+import { allowed, gate } from './access';
 import { isMobile, openPanel } from './actions';
 import { now } from './box';
 import { copyButton } from './copy';
@@ -262,6 +263,7 @@ function compare(v: View): Node[] {
 
 function downloads(v: View): Node[] {
   const r = t().result;
+  if (!allowed()) return [h('h3', {}, r.files), ...gate(v.id)];
   const any = shownRuns().length > 0;
   const go = (kind: 'csv' | 'nc', text: string) => button(`dl-${kind}`, files.busy === kind ? '…' : text, () => void download(kind), 'act', { disabled: !any || !!files.busy });
   const tracks = v.job?.bytes?.tracks ?? 0;

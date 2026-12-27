@@ -354,6 +354,28 @@ export const en: Dict = {
     generated: (when) => `Computed on ${when}`,
   },
 
+  access: {
+    why: 'For authorised people. Enter your email and you will receive a link that enables this device. You only do it once.',
+    mail: 'Your email',
+    send: 'Send me the link',
+    sending: 'Sending…',
+    sent: (mail: string) => `If ${mail} is authorised, you will receive the link in a few minutes. Open it on the device where you want to download.`,
+    help: 'If it does not arrive, check your spam folder or contact a member of the SOPHyA group.',
+    again: 'Use another email or ask again',
+    trouble: {
+      mail: 'Check the email address: it looks incomplete.',
+      visitor: 'Many links have already been requested from this connection. Try tomorrow or contact a member of the SOPHyA group.',
+      daily: 'Many links have already been requested today. Try tomorrow or contact a member of the SOPHyA group.',
+      network: 'It could not be sent. Check the connection and try again.',
+    },
+    link: {
+      opening: 'Enabling downloads on this device…',
+      ok: 'This device can now download data. The buttons are in every result, under “Download”.',
+      old: 'The link has expired or was already used on several devices. Request another one under “Download”, inside any result.',
+      failed: 'The link could not be checked because there is no connection.',
+    },
+  },
+
   time: {
     play: 'Play',
     pause: 'Pause',
@@ -491,7 +513,7 @@ export const en: Dict = {
     thanksTitle: 'Thanks',
     thanks: 'Thanks to the OpenDrift and Parcels teams, who share their code. driftSWA Scope is an independent project: it is not a product of theirs or of the data providers, and its mistakes are ours. Generated using E.U. Copernicus Marine Service Information.',
     privacyTitle: 'Privacy',
-    privacy: 'The request and its result are stored, and deleted on their own 48 h after they are ready. There are no accounts or tracking, and your internet address is not stored: only a fingerprint to limit abuse, which changes every day and is deleted the next.',
+    privacy: 'The request and its result are stored, and deleted on their own 48 h after they are ready. There are no accounts or tracking, and your internet address is not stored: only a fingerprint to limit abuse, which changes every day and is deleted the next. If you request the download link, your email does not leave your device: a fingerprint is sent to check whether it is authorised, and it is deleted once answered.',
     familyTitle: 'From the same family',
     dyswa: 'currents, temperature and chlorophyll, day by day.',
     who: 'Who we are',

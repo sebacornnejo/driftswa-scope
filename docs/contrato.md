@@ -46,19 +46,37 @@ Errores: `{"error": ApiError}` con 400 invalid, 403 forbidden, 404 gone, 409 ful
 | `POST /v1/jobs` | cuerpo `NewJob` (≤ 16 KB) → 201 `Job` |
 | `DELETE /v1/jobs/:id` | cabecera `X-Owner: <secreto>`; borra si SHA-256(secreto) = `owner` → 204 |
 | `GET /v1/jobs/:id/:part` | bytes de `summary`, `tracks` o `fields`; inmutable |
+| `POST /v1/access` | `{mail, job?}`, con `mail` = huella del correo → 202 `{ok: true}`, siempre igual |
+| `POST /v1/access/open` | `{code}` del enlace → 201 `{key}`, la llave de ese equipo; 404 si venció o ya se usó |
+| `POST /v1/access/check` | `{key}` → `{ok}`; `false` si el equipo ya no está autorizado |
 
 | Servidor de cálculo, `Authorization: Bearer <secreto>` | |
 |---|---|
-| `POST /v1/worker/claim` | `{max, fresh?}` → `{jobs: [{id, name, spec, lock?, created, tries}]}`; pasa de queued a running de forma atómica. Un running sin novedades por 20 min vuelve a la cola; al tercer intento queda failed/timeout. Con `fresh: true` (solo la primera consulta tras arrancar el servidor) todos los running vuelven a la cola sin esperar, con la misma cuenta de intentos, y pueden salir en ese mismo claim |
+| `POST /v1/worker/claim` | `{max, fresh?}` → `{jobs: [{id, name, spec, lock?, created, tries}]}`; pasa de queued a running de forma atómica. Un running sin novedades por 20 min vuelve a la cola; al tercer intento queda failed/timeout. Con `fresh: true` (solo la primera consulta tras arrancar el servidor) todos los running vuelven a la cola sin esperar, con la misma cuenta de intentos, y pueden salir en ese mismo claim. Trae además `asks: [{id, mail, job}]`, los pedidos de acceso sin resolver |
+| `POST /v1/worker/access/:id` | `{hash, who}` crea el enlace y borra el pedido de acceso; `{}` solo lo borra |
 | `POST /v1/worker/jobs/:id` | `{progress}` o `{state: "failed", fail}` |
 | `PUT /v1/worker/jobs/:id/:part` | bytes; se guarda en KV con vencimiento |
 | `POST /v1/worker/jobs/:id/done` | `{bytes}` → ready, `expires` = ahora + keepHours, borra `spec`, `lock.key` y la huella del visitante |
 | `DELETE /v1/worker/jobs/:id` | borra cualquier pedido, para quien administra (`pipeline/pedidos.py`) |
-| `POST /v1/worker/beat` | `{sources, notices}` → `{queued, running}`; guarda el estado y limpia vencidos |
+| `POST /v1/worker/beat` | `{sources, notices, people?}` → `{queued, running}`; guarda el estado y limpia vencidos |
 
 Límites que controla el buzón: `active` (queued + running + ready), `perDay` (día UTC), y por visitante 6 en curso a la vez y 15 por día
 (todo un barco puede salir por la misma IP). La IP no se guarda: solo HMAC-SHA256(IP + día) con el secreto, y se borra al terminar.
 Un pedido queued o running que nadie completó vence a las 72 h.
+
+## Descargas autorizadas
+
+Los botones CSV y NetCDF aparecen en los equipos habilitados. La lista de personas es un archivo privado del servidor de cálculo.
+
+1. La persona escribe su correo. El navegador envía `SHA-256("driftswa-descargas|" + correo)`, con el correo en NFKC, sin espacios y en minúsculas. El correo no viaja ni llega al buzón.
+2. El servidor hace la misma cuenta con su lista. Si coincide, registra la huella de un código al azar y envía el enlace `#d=código&r=pedido` a esa dirección. Si no, borra el pedido. La web muestra lo mismo en los dos casos.
+3. Al abrir el enlace, la página cambia el código por una llave propia del equipo, que queda en `localStorage` como `driftswa-device`. Hace falta que la página lo pida: un filtro de correo que solo visita la dirección no gasta el enlace.
+4. Un enlace sirve 3 días y para 5 equipos. Un equipo sin uso se olvida a los 180 días.
+5. En cada latido va `people`: un seudónimo por persona, HMAC-SHA256 con el secreto. El buzón borra los enlaces y equipos de quien ya no está. Si la lista no se puede leer o está vacía, `people` no va y nadie pierde el acceso.
+6. Sin conexión, el equipo sigue habilitado: solo un `ok: false` del buzón quita el permiso.
+
+Límites: 20 pedidos de acceso por visitante y 100 en total por día UTC; por persona, un correo por minuto y seis por día.
+El buzón guarda huellas del código y de la llave, nunca el valor. El permiso habilita los botones: la web recibe las trayectorias para dibujarlas.
 
 ## Pedidos cerrados
 

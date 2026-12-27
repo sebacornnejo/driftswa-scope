@@ -1,8 +1,10 @@
 import type { Clock, Field, LngLat, MapView } from './contract';
 import { dayLabel, dict } from './i18n';
+import { DEVICE } from './lib/mine';
 import { rules } from './lib/rules';
 import { createMap } from './map';
 import { coord } from './nav/units';
+import { openLink } from './ui/access';
 import { closeCard, hooks, isMobile, locate, openPanel, resumeFollow, togglePanel } from './ui/actions';
 import { boatPanel } from './ui/boat';
 import { box, refresh, refreshIfOld, startPolling, watchers } from './ui/box';
@@ -461,7 +463,14 @@ async function background(): Promise<void> {
 }
 
 function fromHash(): void {
-  const id = new URLSearchParams(location.hash.slice(1)).get('r');
+  const q = new URLSearchParams(location.hash.slice(1));
+  const id = q.get('r');
+  const code = q.get('d');
+  // el código sale de la barra de direcciones en cuanto se dibuja la página
+  if (code) {
+    void openLink(code);
+    if (!id) return view.now ? invalidate() : openPanel('jobs');
+  }
   if (id && /^[a-z0-9_-]{6,64}$/i.test(id)) openResult(id);
   else if (view.now) closeResult();
 }
@@ -478,6 +487,10 @@ startPolling();
 startOutbox();
 
 addEventListener('hashchange', fromHash);
+// el enlace del correo se abrió en otra pestaña: esta también queda habilitada
+addEventListener('storage', (e) => {
+  if (e.key === DEVICE) invalidate();
+});
 addEventListener('online', () => {
   if (state.geoFailed) void ground();
   if (!world.today) void background();

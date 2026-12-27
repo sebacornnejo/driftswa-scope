@@ -13,6 +13,7 @@ export interface Mine {
 const KEY = 'driftswa-mine';
 const DRAFT = 'driftswa-draft';
 const PASS = 'driftswa-pass:';
+export const DEVICE = 'driftswa-device';
 const MAX = 200;
 
 /** lo que no se pudo escribir (modo privado, cupo lleno) */
@@ -72,6 +73,12 @@ export function remove(id: string): void {
 export const draft = {
   get: <T = unknown>(): T | null => parsed(read(DRAFT)) as T | null,
   set: (value: unknown): void => write(DRAFT, value == null ? null : JSON.stringify(value)),
+};
+
+/** Llave que habilita las descargas en este equipo. */
+export const device = {
+  get: (): string | null => read(DEVICE) || null,
+  set: (value: string | null): void => write(DEVICE, value),
 };
 
 /** Contraseña recordada de un pedido cerrado: solo en sessionStorage, se olvida al cerrar la pestaña. */

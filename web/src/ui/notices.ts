@@ -1,6 +1,7 @@
 import type { Notice } from '../contract';
 import { dayLabel, dict, utc } from '../i18n';
 import { duration } from '../nav/units';
+import { access, openLink } from './access';
 import { resumeFollow } from './actions';
 import { api, box, now, refresh, silence } from './box';
 import { h } from './dom';
@@ -49,6 +50,19 @@ export function alerts(): Alert[] {
   if (!api) out.push({ id: 'no-api', level: 'error', text: t.noApi, service: true });
   else if (box.failed && navigator.onLine) out.push({ id: 'mailbox', level: 'warn', shows: true, service: true, text: t.mailbox, action: retry(() => void refresh()) });
   if (state.geoFailed) out.push({ id: 'geo', level: 'error', text: t.geo, action: retry(reload.geo) });
+
+  if (access.link) {
+    const a = d.access.link;
+    const ok = access.link === 'ok' || access.link === 'opening';
+    out.push({
+      id: `link:${access.link}`,
+      level: ok ? 'info' : 'warn',
+      shows: true,
+      text: a[access.link],
+      action: access.link === 'failed' ? retry(() => void openLink()) : undefined,
+      closed: () => (access.link = null),
+    });
+  }
 
   for (const n of box.news) {
     out.push({

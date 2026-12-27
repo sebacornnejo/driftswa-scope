@@ -19,6 +19,11 @@ export interface Api {
   remove(id: string, secret: string): Promise<void>;
   /** onBytes recibe el total recibido; vuelve a empezar de cero si hay que reintentar */
   part(id: string, part: PartKey, onBytes?: (received: number) => void): Promise<Uint8Array>;
+  /** pide el enlace de descarga; la respuesta no dice si el correo está autorizado */
+  askAccess(mail: string, job: string): Promise<void>;
+  /** cambia el código del enlace por la llave de este equipo */
+  openAccess(code: string): Promise<string>;
+  checkAccess(key: string): Promise<boolean>;
 }
 
 /** plazo total de un envío: hasta 16 KB de ida por un enlace satelital */
@@ -151,6 +156,9 @@ export function createApi(base: string): Api {
     }
   }
 
+  /** como texto simple, para ahorrar la consulta previa del navegador: con enlace satelital es una ida y vuelta menos */
+  const post = (path: string, body: unknown) => send(() => once(path, { method: 'POST', body: JSON.stringify(body) }));
+
   const at = (id: string) => `jobs/${encodeURIComponent(id)}`;
 
   return {
@@ -181,5 +189,9 @@ export function createApi(base: string): Api {
         await wait(READ_PAUSES[k]);
       }
     },
+    askAccess: async (mail, job) => void (await post('access', { mail, job })),
+    openAccess: async (code) => parse<{ key: string }>(await post('access/open', { code })).key,
+    // una sola vez y sin reintentos: si no hay conexión el equipo sigue habilitado
+    checkAccess: async (key) => parse<{ ok: boolean }>(await once('access/check', { method: 'POST', body: JSON.stringify({ key }) })).ok !== false,
   };
 }

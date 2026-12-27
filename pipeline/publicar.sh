@@ -18,11 +18,15 @@ rm -rf "$PUB" "$GIT_DIR"; mkdir -p "$PUB"; cp -a "$RAIZ/web/dist/." "$PUB/"; tou
 # nada privado en lo que se sube: ni la clave del buzón, ni rutas ni nombre del servidor
 if grep -rIlE "/home/|/datos/|Bearer [A-Za-z0-9]{12}|@[a-z.]*uba\.ar|BEGIN [A-Z ]*PRIVATE" "$PUB"; then echo "La app compilada contiene datos privados: no se publica" >&2; exit 1; fi
 if [[ -f "$HOME/.config/driftswa/buzon.json" ]]; then
-  python3 - "$PUB" <<'P'
+  PYTHONDONTWRITEBYTECODE=1 python3 - "$PUB" "$AQUI" <<'P'
 import glob, json, os, sys
 c = json.load(open(os.path.expanduser('~/.config/driftswa/buzon.json')))['secreto'].encode()
 mal = [f for f in glob.glob(sys.argv[1]+'/**/*', recursive=True) if os.path.isfile(f) and c in open(f, 'rb').read()]
-sys.exit('La app contiene la clave del buzón: no se publica' if mal else 0)
+if mal: sys.exit('La app contiene la clave del buzón: no se publica')
+sys.path.insert(0, sys.argv[2]); import accesos
+privados = [x.encode() for x in [*(accesos.leer_lista() or [[]])[0], *(accesos.cuenta() or [])]]
+mal = [f for f in glob.glob(sys.argv[1]+'/**/*', recursive=True) if os.path.isfile(f) and any(p in open(f, 'rb').read() for p in privados)]
+sys.exit('La app contiene un correo o una clave privada: no se publica' if mal else 0)
 P
 fi
 git init -q; git add -A; COMMIT="$(git commit-tree "$(git write-tree)" -m "Aplicación web")"

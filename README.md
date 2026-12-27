@@ -13,7 +13,7 @@ Hermana de [dySWA Scope](https://sebacornnejo.github.io/dyswa-scope/).
 - **Pronóstico:** desde 3 días atrás hasta el final del pronóstico de GLORYS12, unos 10 días.
 - **Boyas:** agua a 0 m, a 15 m o promedio, CARTHE y SVP. Fórmulas y respaldo en [docs/boyas.md](docs/boyas.md).
 - **Motores:** [OpenDrift](https://opendrift.github.io/) y [Parcels](https://parcels-code.org/), por separado o para comparar.
-- **Resultados:** abiertos o con contraseña, visibles 48 horas. Trayectorias en CSV y NetCDF.
+- **Resultados:** abiertos o con contraseña, visibles 48 horas. Las personas autorizadas pueden descargar las trayectorias en CSV y NetCDF: reciben por correo un enlace que habilita su equipo una sola vez.
 - **Con poca conexión:** el resumen de un resultado pesa unos pocos KB; las trayectorias completas y la corriente se descargan solo si se piden.
 
 ### Cómo está organizado
@@ -45,8 +45,12 @@ Cálculo: dos entornos de conda, uno con `opendrift copernicusmarine cryptograph
 ```bash
 python pipeline/datos.py             # descarga corrientes (requiere cuenta de Copernicus Marine)
 python pruebas/motores.py CARPETA    # los dos motores contra una referencia propia
+python pruebas/accesos.py            # lista de personas y correos, sin enviar nada
 python pruebas/servicio.py           # camino completo con el buzón local, incluidos cortes
 ```
+
+Las descargas necesitan dos archivos privados en `~/.config/driftswa/`: `autorizados.txt` (un correo por línea) y `correo.env` (la cuenta que envía).
+`python pipeline/accesos.py` los revisa sin mostrarlos. Nunca van al repositorio.
 
 En el servidor: `pipeline/datos.sh` cada tres horas y `pipeline/servicio.sh` cada minuto, por cron. `buzon/desplegar.py` publica el buzón y `pipeline/publicar.sh` la web.
 
@@ -68,7 +72,7 @@ Sister site of [dySWA Scope](https://sebacornnejo.github.io/dyswa-scope/).
 - **Forecast:** from 3 days ago to the end of the GLORYS12 forecast, about 10 days.
 - **Drifters:** water at 0 m, at 15 m or averaged, CARTHE and SVP. Formulas and sources in [docs/boyas.md](docs/boyas.md) (in Spanish).
 - **Engines:** [OpenDrift](https://opendrift.github.io/) and [Parcels](https://parcels-code.org/), on their own or side by side.
-- **Results:** open or password-protected, available for 48 hours. Trajectories in CSV and NetCDF.
+- **Results:** open or password-protected, available for 48 hours. Authorised people can download the trajectories in CSV and NetCDF: they receive a link by email that enables their device once.
 - **On a poor connection:** the summary of a result is only a few KB; the full trajectories and the current are downloaded only on request.
 
 ### How it is organised
@@ -100,8 +104,12 @@ Computation: two conda environments, one with `opendrift copernicusmarine crypto
 ```bash
 python pipeline/datos.py             # downloads currents (needs a Copernicus Marine account)
 python pruebas/motores.py FOLDER     # both engines against an independent reference
+python pruebas/accesos.py            # list of people and emails, without sending anything
 python pruebas/servicio.py           # full path with the local queue, including outages
 ```
+
+Downloads need two private files in `~/.config/driftswa/`: `autorizados.txt` (one email per line) and `correo.env` (the sending account).
+`python pipeline/accesos.py` checks them without showing them. They never go into the repository.
 
 On the server: `pipeline/datos.sh` every three hours and `pipeline/servicio.sh` every minute, through cron. `buzon/desplegar.py` deploys the queue and `pipeline/publicar.sh` the site.
 

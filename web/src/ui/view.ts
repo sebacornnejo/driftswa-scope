@@ -5,6 +5,7 @@ import { openLock, unseal, WrongPass } from '../lib/crypto';
 import * as mine from '../lib/mine';
 import { decodeFields, decodeSummary, decodeTracks, leadTracks, speedAt } from '../lib/result';
 import { metres } from '../nav/geodesy';
+import { verify } from './access';
 import { hooks, openPanel } from './actions';
 import { api, box, waiting } from './box';
 import { invalidate, state } from './state';
@@ -100,6 +101,7 @@ export function openResult(id: string): void {
     top: 1,
   };
   openPanel('result');
+  void verify();
   void start(view.now);
 }
 

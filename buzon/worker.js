@@ -33,6 +33,15 @@ const MAX_BEAT = 64 * 1024;
 const MAX_SMALL = 2 * 1024;
 const MAX_PART = 25 * 1024 * 1024;
 const LIST_MAX = 200;
+// descargas autorizadas
+const ASK_HOURS = 24;
+const ASKS_VISITOR = 20;
+const ASKS_DAY = 100;
+const ASKS_CLAIM = 20;
+const LINK_HOURS = 72;
+const LINK_DEVICES = 5;
+const DEVICE_DAYS = 180;
+const PEOPLE_MAX = 500;
 const PARTS = ['summary', 'tracks', 'fields'];
 const SOURCES = ['duacs', 'globcurrent', 'glorys', 'surface'];
 const FAILS = ['data', 'land', 'timeout', 'internal'];
@@ -385,6 +394,112 @@ async function getPart(env, id, part, now) {
   });
 }
 
+/* ------------------------------------------------------------------ descargas autorizadas */
+
+const HASH = /^[0-9a-f]{64}$/;
+const WHO = /^[0-9a-f]{32}$/;
+const CODE = /^[a-z2-7]{26}$/;
+
+/** Anota la huella de un correo. La respuesta es la misma esté o no autorizado: aquí no se sabe. */
+async function askAccess(request, env, now) {
+  const { mail, job = null } = await readJson(request, MAX_SMALL);
+  need(typeof mail === 'string' && HASH.test(mail));
+  need(job === null || (typeof job === 'string' && CODE.test(job)));
+  if (!env.SECRETO) throw new Fail(503, 'unavailable');
+  const db = env.DB;
+  const day = dayOf(now);
+  // otra huella que la de los pedidos: los cupos no se mezclan ni se pueden cruzar
+  const visitor = await visitorHash(env.SECRETO, `descargas|${request.headers.get('cf-connecting-ip') ?? ''}`, day);
+  const id = newId();
+  const count = 'COALESCE((SELECT n FROM visits WHERE day = ?5 AND visitor = ?6), 0)';
+  const add = (who) =>
+    db
+      .prepare(
+        `INSERT INTO visits (day, visitor, n) SELECT ?1, ?2, 1 WHERE EXISTS (SELECT 1 FROM asks WHERE id = ?3)
+         ON CONFLICT (day, visitor) DO UPDATE SET n = n + 1`,
+      )
+      .bind(day, who, id);
+  const [saved, , , used] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO asks (id, mail, job, created) SELECT ?1, ?2, ?3, ?4
+         WHERE ${count} < ?7 AND COALESCE((SELECT n FROM visits WHERE day = ?5 AND visitor = 'descargas'), 0) < ?8`,
+      )
+      .bind(id, mail, job, now, day, visitor, ASKS_VISITOR, ASKS_DAY),
+    add(visitor),
+    add('descargas'),
+    db.prepare('SELECT n FROM visits WHERE day = ?1 AND visitor = ?2').bind(day, visitor),
+  ]);
+  if (!saved.meta.changes) throw new Fail(429, (used.results[0]?.n ?? 0) >= ASKS_VISITOR ? 'visitor' : 'daily');
+  return { ok: true };
+}
+
+/** Cambia el código del correo por una llave propia de este equipo. */
+async function openAccess(request, db, now) {
+  const { code } = await readJson(request, MAX_SMALL);
+  need(typeof code === 'string' && CODE.test(code));
+  const link = hex(await sha256(code));
+  const key = newId();
+  const live = 'hash = ?1 AND uses > 0 AND expires > ?2';
+  const [made] = await db.batch([
+    db.prepare(`INSERT INTO devices (hash, who, seen) SELECT ?3, who, ?2 FROM links WHERE ${live}`).bind(link, now, hex(await sha256(key))),
+    db.prepare(`UPDATE links SET uses = uses - 1 WHERE ${live}`).bind(link, now),
+  ]);
+  if (!made.meta.changes) throw gone();
+  return { key };
+}
+
+/** ok es false solo si el equipo dejó de estar autorizado: una falla nunca se confunde con eso. */
+async function checkAccess(request, db, now) {
+  const { key } = await readJson(request, MAX_SMALL);
+  need(typeof key === 'string' && CODE.test(key));
+  const hash = hex(await sha256(key));
+  const [found] = await db.batch([
+    db.prepare('SELECT 1 AS yes FROM devices WHERE hash = ?1').bind(hash),
+    db.prepare('UPDATE devices SET seen = ?2 WHERE hash = ?1 AND seen < ?3').bind(hash, now, now - 24 * HOUR),
+  ]);
+  return { ok: found.results.length > 0 };
+}
+
+/** El servidor de cálculo resolvió un pedido de acceso: con enlace si está autorizado, sin nada si no. */
+async function settleAsk(request, db, id, now) {
+  const { hash, who } = await readJson(request, MAX_SMALL);
+  const drop = db.prepare('DELETE FROM asks WHERE id = ?1').bind(id);
+  if (hash === undefined) {
+    await drop.run();
+    return { ok: true };
+  }
+  need(typeof hash === 'string' && HASH.test(hash) && typeof who === 'string' && WHO.test(who));
+  const out = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO links (hash, who, uses, expires) SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM asks WHERE id = ?5)
+         ON CONFLICT (hash) DO NOTHING`,
+      )
+      .bind(hash, who, LINK_DEVICES, now + LINK_HOURS * HOUR, id),
+    drop,
+    // si se repite el aviso porque no llegó la respuesta, el enlace ya está
+    db.prepare('SELECT 1 AS yes FROM links WHERE hash = ?1').bind(hash),
+  ]);
+  if (!out[2].results.length) throw gone();
+  return { ok: true };
+}
+
+/** Vence lo viejo y, si vino la lista de personas, deja sin acceso a quien ya no está. */
+function tidyAccess(db, now, people) {
+  const out = [
+    db.prepare('DELETE FROM asks WHERE created <= ?1').bind(now - ASK_HOURS * HOUR),
+    db.prepare('DELETE FROM links WHERE expires <= ?1').bind(now),
+    db.prepare('DELETE FROM devices WHERE seen <= ?1').bind(now - DEVICE_DAYS * 24 * HOUR),
+  ];
+  if (people === undefined) return out;
+  need(Array.isArray(people) && people.length <= PEOPLE_MAX && people.every((p) => typeof p === 'string' && WHO.test(p)));
+  for (const table of ['links', 'devices']) {
+    out.push(db.prepare(`DELETE FROM ${table} WHERE who NOT IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(people)));
+  }
+  return out;
+}
+
 /* ------------------------------------------------------------------ servidor de cálculo */
 
 /** Los que dejaron de dar señales vuelven a la cola o, agotados los intentos, fallan. */
@@ -406,6 +521,7 @@ async function claim(request, db, now) {
   const { max, fresh = false } = await readJson(request, MAX_SMALL);
   need(Number.isInteger(max) && max >= 0 && typeof fresh === 'boolean');
   const out = await db.batch([
+    db.prepare('SELECT id, mail, job FROM asks WHERE created > ?1 ORDER BY created LIMIT ?2').bind(now - ASK_HOURS * HOUR, ASKS_CLAIM),
     // recién arrancado, lo que figure en curso se cortó: hay un solo servidor
     ...reviveStale(db, now, fresh ? now : undefined),
     db
@@ -427,6 +543,8 @@ async function claim(request, db, now) {
       created: iso(r.created),
       tries: r.tries,
     })),
+    // siguen anotados hasta que se resuelven: un corte no pierde ninguno
+    asks: out[0].results,
   };
 }
 
@@ -496,7 +614,7 @@ async function finish(request, db, id, now) {
 }
 
 async function beat(request, db, now) {
-  const { sources, notices } = await readJson(request, MAX_BEAT);
+  const { sources, notices, people } = await readJson(request, MAX_BEAT);
   need(isObject(sources) && Array.isArray(notices));
   const day = dayOf(now);
   const known = Object.fromEntries(Object.entries(sources).filter(([key]) => SOURCES.includes(key)));
@@ -508,6 +626,7 @@ async function beat(request, db, now) {
     db.prepare('DELETE FROM daily WHERE day < ?1').bind(day),
     db.prepare('DELETE FROM visits WHERE day < ?1').bind(day),
     ...reviveStale(db, now),
+    ...tidyAccess(db, now, people),
     db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE state = 'queued' AND expires > ?1").bind(now),
     db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE state = 'running' AND expires > ?1").bind(now),
   ]);
@@ -536,6 +655,8 @@ async function workerRoute(request, env, path, now) {
   const { method } = request;
   if (method === 'POST' && path === 'claim') return json(await claim(request, env.DB, now));
   if (method === 'POST' && path === 'beat') return json(await beat(request, env.DB, now));
+  const ask = /^access\/([a-z2-7]{26})$/.exec(path);
+  if (method === 'POST' && ask) return json(await settleAsk(request, env.DB, ask[1], now));
   const m = /^jobs\/([a-z2-7]{26})(?:\/(summary|tracks|fields|done))?$/.exec(path);
   if (m) {
     const [, id, tail] = m;
@@ -567,6 +688,9 @@ async function route(request, env, allowed) {
     if (method === 'GET') return json(await listJobs(env.DB, now));
     if (method === 'POST') return json(await createJob(request, env, now), 201);
   }
+  if (method === 'POST' && pathname === '/v1/access') return json(await askAccess(request, env, now), 202);
+  if (method === 'POST' && pathname === '/v1/access/open') return json(await openAccess(request, env.DB, now), 201);
+  if (method === 'POST' && pathname === '/v1/access/check') return json(await checkAccess(request, env.DB, now));
   const m = /^\/v1\/jobs\/([a-z2-7]{26})(?:\/(summary|tracks|fields))?$/.exec(pathname);
   if (m) {
     const [, id, part] = m;

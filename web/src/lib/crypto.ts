@@ -43,6 +43,12 @@ export async function unseal(key: CryptoKey, id: string, part: PartKey, raw: Uin
   }
 }
 
+/** Lo único que sale del equipo cuando alguien escribe su correo. El servidor de cálculo hace la misma cuenta con su lista. */
+export async function mailPrint(mail: string): Promise<string> {
+  const text = `driftswa-descargas|${mail.normalize('NFKC').trim().toLowerCase()}`;
+  return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', utf8.encode(text))));
+}
+
 /** El secreto viaja en la cabecera X-Owner; el buzón guarda solo su huella. */
 export async function newOwner(): Promise<{ secret: string; hash: string }> {
   const secret = hex(random(32));

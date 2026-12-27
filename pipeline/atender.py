@@ -6,15 +6,16 @@ import fcntl, glob, os, shutil, signal, subprocess, sys, tempfile, threading, ti
 import requests
 from comun import *
 import resultado
+from accesos import Accesos
 
-A_LA_VEZ, CADA, LATIDO, TOPE = 2, 10, 60, 1080     # pedidos juntos; segundos entre consultas y entre latidos; segundos por pedido (antes de que el buzón lo dé por perdido)
+A_LA_VEZ, CADA, LATIDO, TOPE = 2, 10, int(os.environ.get('DRIFTSWA_LATIDO') or 60), 1080     # pedidos juntos; segundos entre consultas y entre latidos; segundos por pedido (antes de que el buzón lo dé por perdido)
 PARTES = ('summary', 'fields', 'tracks')
 
 class Buzon:
     def __init__(s):
         c = leer_json(os.path.expanduser('~/.config/driftswa/buzon.json'), {}); s.url = (os.environ.get('DRIFTSWA_BUZON') or c.get('url') or '').rstrip('/'); clave = os.environ.get('DRIFTSWA_SECRETO') or c.get('secreto')
         if not s.url or not clave: decir('falta configurar el buzón'); sys.exit(0)
-        s.cab = {'Authorization': f'Bearer {clave}', 'User-Agent': 'driftswa-calculo/1'}
+        s.clave = clave; s.cab = {'Authorization': f'Bearer {clave}', 'User-Agent': 'driftswa-calculo/1'}
     def pedir(s, metodo, ruta, intentos=1, **k):
         for i in range(intentos):
             try:
@@ -31,7 +32,7 @@ class SinBuzon(Exception): pass
 
 class Servicio:
     def __init__(s):
-        s.b = Buzon(); s.vivos = {}; s.fin = threading.Event(); s.fallas = []; s.llave = threading.Lock(); s.codigo = s.huella()
+        s.b = Buzon(); s.accesos = Accesos(s.b, s.b.clave); s.vivos = {}; s.fin = threading.Event(); s.fallas = []; s.llave = threading.Lock(); s.codigo = s.huella()
         s.zona = os.path.join(TRABAJO, 'pedidos'); shutil.rmtree(s.zona, ignore_errors=True); os.makedirs(s.zona, mode=0o700)
     @staticmethod
     def huella(): return sorted((f, os.path.getmtime(f)) for f in [*glob.glob(AQUI+'/*.py'), os.path.join(RAIZ, 'reglas.json')])
@@ -43,7 +44,7 @@ class Servicio:
         if len(s.fallas) >= 3: av.append(dict(id='st-calculo', level='warn', code='compute'))
         for n in leer_json(os.path.join(RAIZ, 'avisos.json'), []):          # avisos escritos a mano
             if isinstance(n, dict) and isinstance(n.get('text'), dict): av.append(dict(id=str(n.get('id', 'manual')), level=n.get('level', 'info'), code='manual', text=n['text']))
-        return dict(sources=e['sources'], notices=av)
+        return dict(sources=e['sources'], notices=av+s.accesos.aviso(), **s.accesos.personas())
 
     def atender(s, q):
         i = q['id']; t0 = time.time(); c = tempfile.mkdtemp(prefix=i[:6]+'-', dir=s.zona); clave = (q.get('lock') or {}).get('key'); avisado = [0, 0.]
@@ -69,7 +70,7 @@ class Servicio:
             if p.returncode:
                 if time.time()-t0 >= TOPE: falla = 'timeout'
                 if falla in ('internal', 'timeout'): s.fallas.append(time.time())
-                decir(i[:6], 'no se pudo:', falla, '|', open(c+'/error.txt').read()[-600:].replace('\n', ' ⏎ ')); s.b.pedir('POST', f'jobs/{i}', 8, json=dict(state='failed', fail=falla)); return
+                decir(i[:6], 'no se pudo:', falla, f'({p.returncode})', '|', open(c+'/error.txt').read()[-600:].replace('\n', ' ⏎ ')); s.b.pedir('POST', f'jobs/{i}', 8, json=dict(state='failed', fail=falla)); return
             bytes_ = {}
             for k in PARTES:
                 with open(f'{c}/sal/{k}.bin', 'rb') as h: b = h.read()
@@ -98,25 +99,29 @@ class Servicio:
 
     def correr(s):
         for x in (signal.SIGTERM, signal.SIGINT): signal.signal(x, s.terminar)
-        latido = 0.; caido = 0; primera = True; hilos = []; decir('atendiendo')
+        latido = 0.; caido = 0; primera = True; hilos = []; correo = None; decir('atendiendo')
         while not s.fin.is_set():
             hilos = [h for h in hilos if h.is_alive()]
-            if not hilos and s.huella() != s.codigo: decir('cambió el código: me reinicio'); break
+            if correo and not correo.is_alive(): correo = None
+            if not hilos and not correo and s.huella() != s.codigo: decir('cambió el código: me reinicio'); break
             try:
                 if time.time()-latido >= LATIDO: s.b.pedir('POST', 'beat', json=s.estado()); latido = time.time()
                 libres = A_LA_VEZ-len(hilos)
-                if libres and s.huella() == s.codigo:
+                if s.huella() == s.codigo:
                     # al arrancar no hay nada calculándose: lo que figure en curso es de antes de un corte
-                    for q in s.b.pedir('POST', 'claim', json=dict(max=libres, **({'fresh': True} if primera else {})))['jobs']:
+                    r = s.b.pedir('POST', 'claim', json=dict(max=libres, **({'fresh': True} if primera else {})))
+                    for q in r['jobs']:
                         decir(q['id'][:6], 'empieza,', 'intento', q.get('tries')); h = threading.Thread(target=s.atender, args=(q,), daemon=True); h.start(); hilos.append(h)
                     primera = False
+                    # aunque los cálculos estén ocupados; mientras se envían unos, los siguientes esperan en el buzón
+                    if r.get('asks') and not correo: correo = threading.Thread(target=s.accesos.atender, args=(r['asks'], s.fin), daemon=True); correo.start()
                 if caido: decir(f'el buzón volvió después de {caido} intentos'); caido = 0
             except SinBuzon as e:
                 caido += 1
                 if caido in (1, 10, 100, 1000): decir('sin contacto con el buzón:', e)
             except Rechazo as e: decir('el buzón rechazó la clave o el pedido:', e); caido += 1
             s.fin.wait(min(120, CADA*max(1, caido)))
-        for h in hilos: h.join(10)
+        for h in [*hilos, *([correo] if correo else [])]: h.join(10)
 
 def main():
     os.makedirs(TRABAJO, exist_ok=True); h = open(os.path.join(TRABAJO, 'atender.lock'), 'w')
