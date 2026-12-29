@@ -57,6 +57,14 @@ export function compatText(source: SourceKey, body: BodyKey, level: string): str
   return c[`${source}.${body}.${level}`] ?? c[`${source}.${level}`] ?? c[level] ?? level;
 }
 
+/** «hacia adelante» o «hacia atrás» */
+export function direction(sense: 1 | -1): string {
+  const s = dict(state.lang).sim;
+  return (sense === 1 ? s.forward : s.backward).toLowerCase();
+}
+
+export const spans = (hours: number[]): string => [...new Set(hours)].sort((a, b) => a - b).map((x) => span(x, state.lang)).join(', ');
+
 /** Componentes que se sumaron a la corriente base, para resumir un pedido. */
 export function sourceLine(s: Pick<Spec, 'sources' | 'ekman' | 'tide' | 'stokes'>, parts: Record<SourceKey, string[]>): string {
   const t = dict(state.lang);

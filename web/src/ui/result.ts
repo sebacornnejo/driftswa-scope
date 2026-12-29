@@ -14,7 +14,7 @@ import { button, check, icon, LOCK, seg } from './parts';
 import { save, state } from './state';
 import { play } from './time';
 import { apart, fetchPart, retryResult, runOf, setView, shownRuns, t0, unlock, view, type View } from './view';
-import { at, drifters, km, left, pace, runLabel, sourceLine, when } from './words';
+import { at, drifters, km, left, pace, runLabel, sourceLine, spans, when } from './words';
 import { onShelf } from './world';
 
 const t = () => dict(state.lang);
@@ -280,8 +280,9 @@ function made(v: View): Node[] {
   const r = t().result;
   const s = v.summary!;
   const lines = Object.entries(s.through).map(([k, x]) => r.through(t().names.source[k as SourceKey] ?? k, at(Date.parse(x))));
+  const how = [r.direction(s.spec.sense === -1), r.lasts(spans(s.runs.map((x) => x.hours)))];
   const versions = Object.entries(s.versions).map(([k, x]) => `${t().names.model[k as 'opendrift']} ${x}`);
-  return [h('h3', {}, r.dataTitle), h('ul', { class: 'plain' }, ...[...lines, ...versions, r.generated(at(Date.parse(s.generated)))].map((x) => h('li', {}, x)))];
+  return [h('h3', {}, r.dataTitle), h('ul', { class: 'plain' }, ...[...how, ...lines, ...versions, r.generated(at(Date.parse(s.generated)))].map((x) => h('li', {}, x)))];
 }
 
 /* ------------------------------------------------------------- panel */

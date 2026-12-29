@@ -19,7 +19,7 @@ test('camino completo: pedir, tomar, subir, publicar y bajar', async () => {
   assert.match(sent.id, /^[a-z2-7]{26}$/);
   assert.equal(sent.data.state, 'queued');
   assert.equal(sent.data.ahead, 0);
-  assert.deepEqual(sent.data.brief, { mode: 'past', points: 1, drifters: 3, runs: 1, sources: ['duacs'], at: [-60, -40] });
+  assert.deepEqual(sent.data.brief, { mode: 'past', sense: 1, hours: [24], points: 1, drifters: 3, runs: 1, sources: ['duacs'], at: [-60, -40] });
 
   const [job] = await b.claim();
   assert.equal(job.id, sent.id);
@@ -50,6 +50,14 @@ test('camino completo: pedir, tomar, subir, publicar y bajar', async () => {
 
   // el servidor puede repetir el «done» si no le llegó la respuesta
   assert.equal((await b.server('POST', `jobs/${job.id}/done`, { bytes: ready.bytes })).status, 200);
+});
+
+test('la ficha dice el sentido y los plazos, de menor a mayor', async () => {
+  const b = box();
+  const back = (await b.submit(past({ sense: -1, back: [120, 24, 72] }))).data.brief;
+  assert.deepEqual([back.sense, back.hours], [-1, [24, 72, 120]]);
+  const next = (await b.submit(forecast())).data.brief;
+  assert.deepEqual([next.sense, next.hours], [1, [48]]);
 });
 
 test('pronóstico válido y estado general', async () => {

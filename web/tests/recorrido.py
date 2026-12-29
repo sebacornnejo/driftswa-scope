@@ -1,10 +1,10 @@
 """Recorrido de la web compilada con un navegador, el buzón local y el cálculo real.
-   python web/tests/recorrido.py --capturas DIR [--partes pedir,cerrado,fallas,medidas] [--url URL]
+   python web/tests/recorrido.py --capturas DIR [--partes pedir,sentido,cerrado,fallas,medidas] [--url URL]
 Compila en una carpeta temporal, levanta todo en 127.0.0.1 y lo apaga al final. Con --url y --api prueba la web publicada. DATOS = carpeta data de dySWA Scope para el fondo."""
 import argparse, csv, email, email.policy, glob, http.server, io, json, os, shutil, subprocess, sys, tempfile, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 W = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); R = os.path.dirname(W); NODE = os.path.expanduser('~/miniconda3/envs/openclaw/bin'); PY = os.path.expanduser('~/miniconda3/envs/opendrift/bin/python')
-PUERTO, API = 5198, 5194; a = argparse.ArgumentParser(); a.add_argument('--capturas', default=''); a.add_argument('--partes', default='pedir,cerrado,fallas,medidas'); a.add_argument('--url', default=''); a.add_argument('--api', default=f'http://127.0.0.1:{API}', help='con --url: el buzón de esa web'); a.add_argument('--interno', default=''); o = a.parse_args()
+PUERTO, API = 5198, 5194; a = argparse.ArgumentParser(); a.add_argument('--capturas', default=''); a.add_argument('--partes', default='pedir,sentido,cerrado,fallas,medidas'); a.add_argument('--url', default=''); a.add_argument('--api', default=f'http://127.0.0.1:{API}', help='con --url: el buzón de esa web'); a.add_argument('--interno', default=''); o = a.parse_args()
 TAM = dict(escritorio=(1366, 800, False), puente=(1024, 600, False), telefono=(390, 844, True), chico=(360, 640, True)); 
 BANDEJA = os.environ.get('DRIFTSWA_BANDEJA', ''); MARCA = os.urandom(2).hex(); DATOS = os.environ.get('DATOS', ''); bien = mal = 0
 pedido = lambda ruta: urllib.request.Request(o.api+ruta, headers={'User-Agent': 'driftswa-prueba/1'})
@@ -50,11 +50,25 @@ def pedir(nav):
     if not habilitar(nav, s): return
     for k, f in (('csv', lambda b: len(list(csv.reader(l for l in io.StringIO(b.decode()) if not l.startswith('#')))) > 100), ('nc', lambda b: b[:3] == b'CDF' or b[:2] == b'PK')):
         with p.expect_download(timeout=30000) as e: s.k('dl-'+k)
-        b = open(e.value.path(), 'rb').read(); ver(f(b), 'descarga', e.value.suggested_filename, len(b)//1024, 'KB')
+        b = open(e.value.path(), 'rb').read(); ver(f(b) and '_forward_' in e.value.suggested_filename, 'descarga', e.value.suggested_filename, len(b)//1024, 'KB')
     q = p.query_selector('[data-k="get-tracks"]'); q and q.click(); p.wait_for_timeout(2500); s.foto('8_todos'); x0 = p.inner_text('#when'); p.click('#playbox button'); p.wait_for_timeout(2500); x1 = p.inner_text('#when'); s.foto('9_animado'); ver(x0 != x1, 'la animación avanza:', x1); p.click('#playbox button'); p.wait_for_timeout(300); x2 = p.inner_text('#when'); p.click('#nextbox button'); p.wait_for_timeout(300); ver(p.inner_text('#when') != x2, 'paso a paso'); ver(not p.evaluate(MEDIR), 'medidas del resultado', p.evaluate(MEDIR))
     for by in ('speed', 'age'): s.k('by-'+by, 500); s.foto('10_'+by)
     otro = Pagina(nav, 'telefono', 'en-GB').ir(p.url[p.url.index('#'):], 4000); otro.foto('11_compartido'); ver('Parcels' in otro.p.inner_text('body'), 'otra persona lo abre con el enlace, en inglés'); ver(not s.errores and not otro.errores, 'sin errores en la consola', (s.errores+otro.errores)[:3])
     s.k('tab-jobs', 600); ident = p.get_attribute('.job.ready:has-text("%s")' % MARCA, 'data-k'); s.k('rm-'+ident, 400); s.k('rm-yes-'+ident, 1500); ver(ident not in p.content(), 'el pedido de prueba se borra')
+
+def sentido(nav):
+    """El sentido se lee en la lista, en el resultado y en la leyenda del mapa, en los dos idiomas."""
+    s = Pagina(nav, 'escritorio').ir(); p = s.p; s.paso('where'); p.fill('[data-k="pt-text"]', '45 30 S 60 12 W'); s.k('pt-add', 700)
+    for i, (clave, es, en) in enumerate((('sense--1', 'hacia atrás', 'backward'), ('sense-1', 'hacia adelante', 'forward'))):
+        i and s.k('tab-sim', 500); s.paso('when'); s.k(clave)
+        if i: s.k('back-24'); s.k('back-48'); s.paso('what'); s.k('body-w15'); s.k('body-carthe')      # más simulaciones que colores: otra leyenda
+        s.paso('send'); n = f'Sentido {i} {MARCA}'; p.fill('[data-k="name"]', n); s.k('submit', 1500)
+        if not s.lista(n, 'listo el pedido '+es): return
+        f = p.inner_text('.job.ready:has-text("%s")' % n); ver(es in f, 'la lista dice', es, '|', f.split('\n')[2][:110]); s.foto(f'{i}_lista'); p.click('.job.ready:has-text("%s") [data-k^="view-"]' % n); p.wait_for_timeout(3000); s.foto(f'{i}_resultado')
+        c = s.cuerpo().lower(); ver(c.count(es) >= 2 and en in c, 'el resultado dice', es, 'y', en); s.k('by-speed', 500); ver(es in p.inner_text('#legend').lower(), 'la leyenda del mapa también:', p.inner_text('#legend').split('\n')[0]); ver(p.evaluate("()=>{const e=document.querySelector('#legend .lname');return e.scrollWidth<=e.clientWidth}"), 'y entra completo'); i and (s.k('by-run', 600), s.foto('varias'), ver(p.locator('#legend .keys li').first.inner_text() == es and p.evaluate("()=>{const a=document.querySelector('#legend .keys'),e=document.querySelector('#legend .lname');return a.scrollHeight<=a.clientHeight+1&&e.scrollWidth<=e.clientWidth}"), 'con muchas simulaciones abre la lista de colores:', p.inner_text('#legend').replace('\n', ' | '))); ver(not p.evaluate(MEDIR), 'medidas', p.evaluate(MEDIR))
+        p.locator('#dock h3', has_text='Cómo se calculó').scroll_into_view_if_needed(); p.wait_for_timeout(200); s.foto(f'{i}_detalle')
+        t = Pagina(nav, 'telefono', 'en-GB').ir(p.url[p.url.index('#'):], 4000); t.foto(f'{i}_ingles'); ver(en in t.p.inner_text('body').lower(), 'en el teléfono, en inglés:', en); ver(not t.p.evaluate(MEDIR), 'medidas del teléfono', t.p.evaluate(MEDIR)); t.c.close()
+    ver(not s.errores, 'sin errores en la consola', s.errores[:3])
 
 def habilitar(nav, s):
     """Descargas autorizadas: sin permiso no hay botones; el enlace del correo habilita el equipo donde se abre."""

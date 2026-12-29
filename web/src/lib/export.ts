@@ -11,6 +11,7 @@ const PARTS = ['ekman', 'tide', 'stokes'] as const;
 const components = (s: Summary, run: RunSummary) =>
   ['base', ...PARTS.filter((p) => s.spec[p] && rules.parts[run.source].includes(p))].join('+');
 
+const directionOf = (x: { sense: number }) => (x.sense < 0 ? 'backward' : 'forward');
 const oneLine = (t: string) => t.replace(/\p{Cc}+/gu, ' ').trim();
 const modelName = (s: Summary, run: RunSummary) => [run.model, s.versions[run.model]].filter(Boolean).join(' ');
 
@@ -22,19 +23,20 @@ export function toCsv(s: Summary, runs: { run: RunSummary; tracks: Tracks }[]): 
     ...runs.map(
       ({ run }) =>
         `simulation ${run.id}: source=${run.source}, components=${components(s, run)}, model=${modelName(s, run)}, body=${run.body}, ` +
-        `start=${run.start}, direction=${run.sense < 0 ? 'backward' : 'forward'}, data_through=${s.through[run.source] ?? 'unknown'}`,
+        `start=${run.start}, direction=${directionOf(run)}, data_through=${s.through[run.source] ?? 'unknown'}`,
     ),
     `radius_km: ${s.spec.radius}, diffusivity_m2_s: ${s.spec.diffusion}, current_error_m_s: ${s.spec.noise}`,
     ATTRIBUTION,
     `OpenDrift: ${LINKS.opendrift}`,
     `Parcels: ${LINKS.parcels}`,
   ].map((l) => `# ${l}\n`);
-  const chunks = [head.join(''), 'simulation,model,source,body,release_point,drifter,time_utc,hours_since_release,lon,lat,speed_m_s,status\n'];
+  const chunks = [head.join(''), 'simulation,model,source,body,release_point,drifter,time_utc,hours_since_release,lon,lat,speed_m_s,status,direction\n'];
   for (const { run, tracks: t } of runs) {
     const t0 = Date.parse(run.start);
     const dt = run.sense * run.step * 1000;
     // tiempos comunes a todos los derivadores
     const times = Array.from({ length: t.nt }, (_, k) => `${new Date(t0 + k * dt).toISOString().slice(0, 19)}Z,${+((k * run.step) / 3600).toFixed(4)}`);
+    const way = directionOf(run);
     const prefix = `${run.id},${run.model},${run.source},${run.body},`;
     for (let i = 0; i < t.n; i++) {
       let rows = '';
@@ -42,7 +44,7 @@ export function toCsv(s: Summary, runs: { run: RunSummary; tracks: Tracks }[]): 
       for (let k = 0; k <= t.end[i]; k++) {
         const j = i * t.nt + k;
         const status = k === t.end[i] ? WHY[t.why[i]] : 'active';
-        rows += `${who}${times[k]},${t.lon[j].toFixed(4)},${t.lat[j].toFixed(4)},${speedAt(t, dt, i, k).toFixed(3)},${status}\n`;
+        rows += `${who}${times[k]},${t.lon[j].toFixed(4)},${t.lat[j].toFixed(4)},${speedAt(t, dt, i, k).toFixed(3)},${status},${way}\n`;
       }
       chunks.push(rows);
     }
@@ -211,7 +213,7 @@ export function toNetcdf(s: Summary, run: RunSummary, tracks: Tracks): Uint8Arra
     components: components(s, run),
     body: run.body,
     mode: s.spec.mode,
-    direction: run.sense < 0 ? 'backward' : 'forward',
+    direction: directionOf(run),
     start_time: run.start,
     duration_hours: num(run.hours),
     output_step_seconds: num(run.step),
@@ -241,5 +243,5 @@ export function fileName(s: Summary, ext: 'csv' | 'nc', run?: RunSummary): strin
     .replace(/[^A-Za-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40);
-  return `${['driftswa', slug, s.id, run?.id].filter(Boolean).join('_')}.${ext}`;
+  return `${['driftswa', slug, directionOf(s.spec), s.id, run?.id].filter(Boolean).join('_')}.${ext}`;
 }

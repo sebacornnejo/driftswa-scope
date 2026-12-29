@@ -89,7 +89,7 @@ export interface Job {
   /** cuándo se borra sola, ISO UTC */
   expires: string;
   /** resumen para la lista; ausente si locked */
-  brief?: { mode: Mode; points: number; drifters: number; runs: number; sources: SourceKey[]; at: LngLat };
+  brief?: { mode: Mode; /** faltan en pedidos anteriores a este campo */ sense?: 1 | -1; hours?: number[]; points: number; drifters: number; runs: number; sources: SourceKey[]; at: LngLat };
   /** bytes a bajar de cada parte, cuando está lista */
   bytes?: { summary: number; tracks: number; fields: number };
 }

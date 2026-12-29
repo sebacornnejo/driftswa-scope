@@ -293,9 +293,9 @@ export const en: Dict = {
     share: 'Share link',
     shareLocked: 'Whoever opens it will need the password.',
     reuse: 'Use as a base for another request',
-    forwardLine: (when) => `They arrive on ${when}`,
-    backwardLine: (when) => `Backward from ${when}`,
-    releaseLine: (when) => `Released on ${when}`,
+    forwardLine: (when) => `Forward: they arrive on ${when}`,
+    backwardLine: (when) => `Backward: from ${when}`,
+    releaseLine: (when) => `Forward forecast: released on ${when}`,
 
     warningsTitle: 'Keep in mind',
     warnings: {
@@ -349,7 +349,9 @@ export const en: Dict = {
     zipHint: 'NetCDF comes in a ZIP, one file per simulation.',
     made: 'Download ready.',
     makeFailed: 'The file could not be built. Try with fewer simulations switched on.',
-    dataTitle: 'What it was computed with',
+    dataTitle: 'How it was computed',
+    direction: (back) => (back ? 'Direction: backward. It shows where the water comes from.' : 'Direction: forward. It shows where the drifters go.'),
+    lasts: (list) => `Duration: ${list}`,
     through: (source, when) => `${source}: until ${when}`,
     generated: (when) => `Computed on ${when}`,
   },

@@ -317,6 +317,8 @@ async function createJob(request, env, now) {
     ? null
     : JSON.stringify({
         mode: job.spec.mode,
+        sense: job.spec.sense,
+        hours: job.spec.mode === 'past' ? [...job.spec.back].sort((a, b) => a - b) : [job.spec.hours],
         points: job.spec.points.length,
         drifters: job.drifters,
         runs: job.runs,

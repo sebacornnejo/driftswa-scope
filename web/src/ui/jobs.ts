@@ -10,7 +10,7 @@ import { serviceNotes } from './notices';
 import { button, icon, LOCK } from './parts';
 import { invalidate, state } from './state';
 import { closeResult, openResult, view } from './view';
-import { drifters, left, place } from './words';
+import { direction, drifters, left, place, spans } from './words';
 
 function statusLine(j: Job): Node[] {
   const t = dict(state.lang).jobs;
@@ -38,7 +38,9 @@ function brief(j: Job): string {
   const d = dict(state.lang);
   if (!j.brief) return d.jobs.locked;
   const b = j.brief;
-  return [d.names.mode[b.mode], b.sources.map((s) => d.names.source[s]).join(', '), d.count.points(b.points), drifters(b.drifters), d.count.runs(b.runs)].join(' · ');
+  // un pronóstico va siempre hacia adelante; en el pasado, los pedidos viejos no lo dicen
+  const sense = b.sense ?? (b.mode === 'forecast' ? 1 : null);
+  return [sense ? `${d.names.mode[b.mode]}, ${direction(sense)}` : d.names.mode[b.mode], b.hours ? spans(b.hours) : '', b.sources.map((s) => d.names.source[s]).join(', '), d.count.points(b.points), drifters(b.drifters), d.count.runs(b.runs)].filter(Boolean).join(' · ');
 }
 
 function removal(j: Job): Node {

@@ -12,7 +12,7 @@ const summary = {
   v: 1,
   id: 'j1',
   name: 'Ñandú, prueba "1"',
-  spec: { mode: 'past', ekman: true, tide: false, stokes: true, radius: 5, diffusion: 10, noise: 0.1 },
+  spec: { mode: 'past', sense: -1, ekman: true, tide: false, stokes: true, radius: 5, diffusion: 10, noise: 0.1 },
   generated: '2026-12-26T10:00:00Z',
   through: { globcurrent: '2026-12-25T00:00:00Z' },
   versions: { opendrift: '1.14' },
@@ -37,13 +37,27 @@ describe('exportación', () => {
     expect(lines.join('\n')).toContain('Generated using E.U. Copernicus Marine Service Information');
     expect(lines.join('\n')).toContain('current_error_m_s: 0.1');
     expect(rows).toHaveLength(1 + 3 + 2);
-    expect(rows[2]).toMatch(/^opendrift\.globcurrent\.w15\.24,opendrift,globcurrent,w15,1,1,2026-12-24T23:00:00Z,1,-57\.1000,-38\.0000,2\.4\d\d,active$/);
-    expect(rows[5]).toMatch(/,2,2,2026-12-24T23:00:00Z,1,.*,stranded$/);
+    expect(rows[2]).toMatch(/^opendrift\.globcurrent\.w15\.24,opendrift,globcurrent,w15,1,1,2026-12-24T23:00:00Z,1,-57\.1000,-38\.0000,2\.4\d\d,active,backward$/);
+    expect(rows[5]).toMatch(/,2,2,2026-12-24T23:00:00Z,1,.*,stranded,backward$/);
+  });
+
+  it('el sentido va en el nombre, la cabecera y cada fila, y el tiempo lo sigue', () => {
+    const cases = [[-1, 'backward', '2026-12-24T23:00:00Z'], [1, 'forward', '2026-12-25T01:00:00Z']] as const;
+    for (const [sense, word, second] of cases) {
+      const s = { ...summary, spec: { ...summary.spec, sense } } as Summary;
+      const lines = new TextDecoder().decode(toCsv(s, [{ run: { ...run, sense }, tracks }])).trimEnd().split('\n');
+      const rows = lines.filter((l) => !l.startsWith('#'));
+      expect(lines.join('\n')).toContain(`direction=${word}`);
+      expect(rows[0]).toMatch(/,status,direction$/);
+      expect(rows.slice(1).every((l) => l.endsWith(`,${word}`))).toBe(true);
+      expect(rows[2]).toContain(second);
+      expect(fileName(s, 'csv')).toBe(`driftswa_Nandu-prueba-1_${word}_j1.csv`);
+    }
   });
 
   it('nombre de archivo', () => {
-    expect(fileName(summary, 'csv')).toBe('driftswa_Nandu-prueba-1_j1.csv');
-    expect(fileName(summary, 'nc', run)).toBe(`driftswa_Nandu-prueba-1_j1_${run.id}.nc`);
+    expect(fileName(summary, 'csv')).toBe('driftswa_Nandu-prueba-1_backward_j1.csv');
+    expect(fileName(summary, 'nc', run)).toBe(`driftswa_Nandu-prueba-1_backward_j1_${run.id}.nc`);
   });
 
   const python = join(homedir(), 'miniconda3/envs/spasso/bin/python');
