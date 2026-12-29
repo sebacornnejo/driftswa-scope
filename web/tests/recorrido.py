@@ -68,6 +68,8 @@ def sentido(nav):
         c = s.cuerpo().lower(); ver(c.count(es) >= 2 and en in c, 'el resultado dice', es, 'y', en); s.k('by-speed', 500); ver(es in p.inner_text('#legend').lower(), 'la leyenda del mapa también:', p.inner_text('#legend').split('\n')[0]); ver(p.evaluate("()=>{const e=document.querySelector('#legend .lname');return e.scrollWidth<=e.clientWidth}"), 'y entra completo'); i and (s.k('by-run', 600), s.foto('varias'), ver(p.locator('#legend .keys li').first.inner_text() == es and p.evaluate("()=>{const a=document.querySelector('#legend .keys'),e=document.querySelector('#legend .lname');return a.scrollHeight<=a.clientHeight+1&&e.scrollWidth<=e.clientWidth}"), 'con muchas simulaciones abre la lista de colores:', p.inner_text('#legend').replace('\n', ' | '))); ver(not p.evaluate(MEDIR), 'medidas', p.evaluate(MEDIR))
         p.locator('#dock h3', has_text='Cómo se calculó').scroll_into_view_if_needed(); p.wait_for_timeout(200); s.foto(f'{i}_detalle')
         t = Pagina(nav, 'telefono', 'en-GB').ir(p.url[p.url.index('#'):], 4000); t.foto(f'{i}_ingles'); ver(en in t.p.inner_text('body').lower(), 'en el teléfono, en inglés:', en); ver(not t.p.evaluate(MEDIR), 'medidas del teléfono', t.p.evaluate(MEDIR)); t.c.close()
+    s.k('tab-jobs', 600)
+    for ident in [e.get_attribute('data-k') for e in p.query_selector_all('.job:has-text("%s")' % MARCA)]: s.k('rm-'+ident, 400); s.k('rm-yes-'+ident, 1500); ver(ident not in p.content(), 'se borra el pedido de prueba')
     ver(not s.errores, 'sin errores en la consola', s.errores[:3])
 
 def habilitar(nav, s):
